@@ -213,8 +213,8 @@ export default function DevolucionesPage() {
             </ul>
             <p>
               <strong>
-                Las botas en oferta, liquidación, Hot Sale, Buen Fin y Black
-                Friday también admiten cambio de talla.
+                Las botas en oferta, liquidación, Hot Sale, Buen Fin, Black
+                Friday y Cyber Monday también admiten cambio de talla.
               </strong>{" "}
               La rebaja no quita el derecho al cambio
               {HAY_REEMBOLSO ? ", ni el de devolver dentro de tus " : ""}
@@ -324,9 +324,9 @@ export default function DevolucionesPage() {
               </li>
             </ul>
             <p>
-              Boots bought on sale, clearance, Hot Sale or Black Friday can be
-              exchanged too. A discount doesn&apos;t cost you the right to an
-              exchange.
+              Boots bought on sale, clearance, Hot Sale, Black Friday or Cyber
+              Monday can be exchanged too. A discount doesn&apos;t cost you the
+              right to an exchange.
             </p>
 
             {HAY_REEMBOLSO ? (

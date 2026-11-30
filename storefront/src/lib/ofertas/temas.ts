@@ -24,9 +24,28 @@ import type { Evento } from "@/lib/ofertas/config"
  *
  * Contraste medido sobre el negro: el latón da 8.6:1 y el blanco 21:1, los dos
  * de sobra para la AA incluso en el texto chico de las unidades.
+ *
+ * EL CYBER MONDAY LLEVA EL MISMO TRAJE, Y ES UNA DECISIÓN, no un olvido. La
+ * tentación era el azul eléctrico de pantalla con que lo visten las demás
+ * tiendas, y hay tres razones para no hacerlo:
+ *
+ *   1. ES LA MISMA REBAJA. Los descuentos de Shopify no se cortan el domingo a
+ *      medianoche: corren del 27 al 30 sin tocarse. Cambiar el color del
+ *      último día anunciaría una promoción nueva que no existe.
+ *   2. ESTE `fondo` ES LA TINTA DE LA ETIQUETA DE PRECIO. No pinta solo la
+ *      franja de arriba: lo usa InsigniaDescuento en las más de cuarenta
+ *      tarjetas con descuento del catálogo. Cambiarlo de madrugada repintaría
+ *      el catálogo entero por un día.
+ *   3. UN AZUL DE PANTALLA SERÍA DE CUALQUIER TIENDA. El latón se eligió
+ *      porque es el tono del herraje de una bota; es lo único de esta franja
+ *      que dice que detrás hay un taller en León.
+ *
+ * Lo que SÍ distingue al Cyber Monday aquí es que es el último día, y eso lo
+ * dice el cintillo con palabras (ver esUltimoDia() en ofertas/config.ts).
  */
 export const TEMAS: Record<Evento, { fondo: string; acento: string; cifra: string }> = {
   blackfriday: { fondo: "#000000", acento: "#C9A227", cifra: "#000000" },
+  cibermonday: { fondo: "#000000", acento: "#C9A227", cifra: "#000000" },
   // Fuera de campaña el cintillo no se pinta, pero el tipo exige la fila.
   ofertas: { fondo: "#191A19", acento: "#C9A227", cifra: "#191A19" },
 }

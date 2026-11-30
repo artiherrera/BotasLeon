@@ -161,8 +161,8 @@ export function BarraAvisos() {
             Antes la fila entera desaparecía mientras había campaña, y eso
             dejaba el aviso de aranceles —que el dueño pidió el 2026-11-19
             justamente para el cintillo— invisible en teléfono hasta que
-            terminara Black Friday. Visible en escritorio y no en el teléfono
-            es no estar: la mayoría entra por ahí.
+            terminara la rebaja. Visible en escritorio y no en el teléfono es
+            no estar: la mayoría entra por ahí.
 
             QUIETA y no en relevo: al lado de un cronómetro que ya cambia cada
             segundo, un texto que además se releva cada cuatro convierte la

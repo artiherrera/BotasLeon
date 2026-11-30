@@ -46,10 +46,17 @@ export function BandaOfertas() {
    * EL COLOR LO PONE LA TEMPORADA, no una constante fija.
    *
    * Iba siempre en ROJO_OFERTA, que era el rojo del Buen Fin. Con el cintillo
-   * de arriba ya en negro de Black Friday, esta banda roja justo debajo
-   * parecía de otra tienda —comprobado en pantalla antes de cambiarlo—. En
-   * antesala manda el evento ANUNCIADO: hoy aún no es Black Friday, pero la
-   * banda ya habla de él.
+   * de arriba ya en negro de campaña, esta banda roja justo debajo parecía de
+   * otra tienda —comprobado en pantalla antes de cambiarlo—. En antesala manda
+   * el evento ANUNCIADO: la campaña aún no empieza, pero la banda ya habla de
+   * ella.
+   *
+   * ESTE NOMBRE SE HORNEA EN EL BUILD. La banda es un componente de servidor,
+   * así que `eventoActual()` lee la hora del build: al pasar de Black Friday a
+   * Cyber Monday a medianoche, la portada sigue diciendo el nombre viejo hasta
+   * que alguien despliegue. El cintillo de arriba, que es de cliente, sí se
+   * renombra solo — y verlo cambiar ahí es justo lo que puede hacer creer que
+   * el sitio entero ya se enteró.
    */
   const colorTemporada = fondoTemporada(antesala ? eventoAnunciado() : evento)
 

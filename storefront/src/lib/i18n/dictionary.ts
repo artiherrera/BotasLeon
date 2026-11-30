@@ -804,7 +804,12 @@ export const DICTIONARY: Record<string, Entry> = {
   // 2026-11-10 además se ENSEÑA en tarjeta y ficha. Ver lib/ofertas/.
   "oferta.ahorras": { es: "Ahorras", en: "You save" },
   "oferta.ahorraste": { es: "Ahorraste en este pedido", en: "You saved on this order" },
+  // UNA ENTRADA POR EVENTO, y los nombres propios NO se traducen: "Cyber
+  // Monday" se llama igual en León que en Dallas, y traducirlo rompería el
+  // único nombre que el cliente ya reconoce. "Ofertas" sí, porque esa es la
+  // palabra honesta de fuera de campaña, no una marca.
   "oferta.nombre.blackfriday": { es: "Black Friday", en: "Black Friday" },
+  "oferta.nombre.cibermonday": { es: "Cyber Monday", en: "Cyber Monday" },
   "oferta.nombre.ofertas": { es: "Ofertas", en: "Deals" },
   "oferta.hasta": { es: "Hasta {pct}% menos", en: "Up to {pct}% off" },
   "oferta.verOfertas": { es: "Ver las ofertas", en: "See the deals" },
@@ -957,16 +962,35 @@ export const DICTIONARY: Record<string, Entry> = {
   // Redactada y lista, pero APAGADA. Ver PAGO_EN_4 en lib/promesas.ts.
   "aviso.usPago4": { es: "Paga en 4 con Shop Pay", en: "Pay in 4 with Shop Pay" },
 
-  // ── Cintillo de temporada (Black Friday 2026) ────────────────────────
+  // ── Cintillo de temporada (la rebaja de noviembre de 2026) ───────────
   // EN LOS DOS MERCADOS, por encargo del dueño (2026-11-18). El Buen Fin era
-  // mexicano; Black Friday es de los dos lados, así que aquí el inglés no es
-  // decorativo: es lo que ve botasleon.com.
+  // mexicano; Black Friday y Cyber Monday son de los dos lados, así que aquí
+  // el inglés no es decorativo: es lo que ve botasleon.com.
   //
   // El nombre va partido en dos renglones porque así se compone un lockup de
   // campaña y porque apilado ocupa la mitad de ancho, que es lo que deja
   // sitio al cronómetro grande en un teléfono.
-  "temporada.bf1": { es: "Black", en: "Black" },
-  "temporada.bf2": { es: "Friday", en: "Friday" },
+  //
+  // SE PARTE POR EVENTO, no con dos llaves fijas. Eran `temporada.bf1` y
+  // `temporada.bf2` con "Black" y "Friday" escritos dentro, así que el día que
+  // la campaña cambió de nombre —2026-11-30, de Black Friday a Cyber Monday—
+  // la franja habría seguido diciendo Black Friday mientras el menú, el
+  // carrito y el título de /ofertas ya decían Cyber Monday. Ahora la llave
+  // lleva el evento dentro y el nombre lo elige el calendario.
+  "temporada.lockup1.blackfriday": { es: "Black", en: "Black" },
+  "temporada.lockup2.blackfriday": { es: "Friday", en: "Friday" },
+  "temporada.lockup1.cibermonday": { es: "Cyber", en: "Cyber" },
+  "temporada.lockup2.cibermonday": { es: "Monday", en: "Monday" },
+  // Fuera de campaña el cintillo no se pinta; la fila existe para que una
+  // llave que falte no salga impresa tal cual en la franja (t() devuelve la
+  // llave cuando no la encuentra). Sin segunda palabra: no es un lockup de
+  // dos renglones, es una palabra sola.
+  "temporada.lockup1.ofertas": { es: "Ofertas", en: "Deals" },
+  "temporada.lockup2.ofertas": { es: "", en: "" },
+  // EL ÚLTIMO DÍA, que es lo único nuevo que tiene que decir el Cyber Monday
+  // de esta tienda: no es otra promoción, es el día en que se acaba la que ya
+  // hay. Es verificable (el cierre está en Shopify) y se apaga solo.
+  "temporada.ultimoDia": { es: "Último día", en: "Last day" },
   // EL LEMA. Lo eligió el dueño y es lo único que de verdad convence: no
   // describe un mecanismo (un porcentaje, unas fechas), hace una promesa
   // comparativa que el cliente puede verificar el resto del año.
@@ -985,7 +1009,12 @@ export const DICTIONARY: Record<string, Entry> = {
   // DICE QU\u00c9 EMPIEZA, no solo "empieza": un "empieza en 2 d\u00edas" a secas, junto
   // a precios que ya pueden estar rebajados, invita a esperar a una rebaja
   // que quiz\u00e1 ya est\u00e1 puesta.
-  "temporada.empiezaEn": { es: "Black Friday empieza en", en: "Black Friday starts in" },
+  // EL NOMBRE VA INTERPOLADO. Decía "Black Friday empieza en" con el nombre
+  // dentro, y eso es una bomba callada: la antesala solo se pinta antes de que
+  // arranque una campaña, así que al encender la siguiente habría anunciado la
+  // anterior y nadie lo habría visto venir, porque hoy esta línea no sale en
+  // pantalla.
+  "temporada.empiezaEn": { es: "{nombre} empieza en", en: "{nombre} starts in" },
   "temporada.terminaEn": { es: "Termina en", en: "Ends in" },
   "temporada.dias": { es: "días", en: "days" },
   "temporada.horas": { es: "hrs", en: "hrs" },

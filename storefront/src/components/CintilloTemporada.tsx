@@ -7,6 +7,9 @@ import {
   RUTA_OFERTAS,
   descuentoVisible,
   enAntesala,
+  esUltimoDia,
+  llaveNombreEvento,
+  llavesLockup,
   DESCUENTO_ANUNCIADO,
   DIA_INICIO,
   DIA_FIN,
@@ -69,6 +72,26 @@ export function CintilloTemporada({ cuenta }: { cuenta: CuentaTemporada }) {
     .filter(Boolean)
     .join(" · ")
 
+  /**
+   * EL ÚLTIMO DÍA SE DICE CON PALABRAS, no con un color nuevo.
+   *
+   * El Cyber Monday de esta tienda no es otra promoción: es el día en que se
+   * acaba la rebaja que ya está puesta (los descuentos de Shopify corren del
+   * 27 al 30 sin cortarse), así que el traje de la campaña no cambia —ver la
+   * nota de TEMAS— y lo que cambia es esto.
+   *
+   * VA EN EL COLOR DE LA CAMPAÑA Y EN NEGRITA, sin la opacidad del resto del
+   * detalle: si se dijera en el mismo gris que "meses sin intereses" sería un
+   * dato más de una lista, y lo que es, es la fecha de caducidad.
+   *
+   * No lo repite el reloj: el reloj dice "termina en 05:12:33", que hay que
+   * leer y restar; esto se lee de un vistazo. Y se apaga solo al cambiar el
+   * día, porque lo calcula el navegador.
+   */
+  const ultimoDia = !antesala && esUltimoDia()
+  const [lockup1, lockup2] = llavesLockup(cuenta.evento)
+  const nombre = t(llaveNombreEvento(cuenta.evento))
+
   const casillas = [
     { n: cuenta.dias, u: t("temporada.dias") },
     { n: cuenta.horas, u: t("temporada.horas") },
@@ -87,9 +110,10 @@ export function CintilloTemporada({ cuenta }: { cuenta: CuentaTemporada }) {
     <>
       {/* EL NOMBRE DE LA CAMPAÑA, EN TIPOGRAFÍA Y NO EN IMAGEN. El Buen Fin
           iba de logotipo porque era marca registrada con su manual; Black
-          Friday no es de nadie, así que se compone. Sale más nítido en
-          cualquier pantalla, no pesa un solo byte y no puede quedarse
-          desalineado al cargar.
+          Friday y Cyber Monday no son de nadie, así que se componen. Sale más
+          nítido en cualquier pantalla, no pesa un solo byte, no puede quedarse
+          desalineado al cargar — y cambiar de campaña es cambiar dos entradas
+          del diccionario, no exportar un logotipo nuevo.
 
           En dos renglones apretados a propósito: apilado y con el tracking
           abierto es como se lee un lockup de campaña, y ocupa la mitad de
@@ -103,8 +127,11 @@ export function CintilloTemporada({ cuenta }: { cuenta: CuentaTemporada }) {
         className="flex shrink-0 flex-row gap-x-1.5 text-[14px] font-bold uppercase leading-[0.95] tracking-[0.14em] md:flex-col md:gap-x-0 md:text-[19px]"
         style={{ color: tema.acento }}
       >
-        <span>{t("temporada.bf1")}</span>
-        <span>{t("temporada.bf2")}</span>
+        <span>{t(lockup1)}</span>
+        {/* La segunda mitad solo si la campaña tiene dos palabras: con una
+            fila vacía, en escritorio el lockup apilado dejaría un renglón de
+            aire debajo del nombre. */}
+        {t(lockup2) && <span>{t(lockup2)}</span>}
       </span>
 
       <div className="flex flex-col items-start gap-0.5">
@@ -113,16 +140,28 @@ export function CintilloTemporada({ cuenta }: { cuenta: CuentaTemporada }) {
         <p className="text-left text-[13.5px] font-semibold uppercase leading-tight tracking-[0.03em] md:text-[16px]">
           {t("temporada.lema")}
         </p>
-        {detalle && (
-          <p className="text-left text-[10.5px] uppercase leading-tight tracking-[0.06em] opacity-75 md:text-[12.5px]">
-            {detalle}
+        {(ultimoDia || detalle) && (
+          <p className="flex flex-wrap items-baseline gap-x-1.5 text-left text-[10.5px] uppercase leading-tight tracking-[0.06em] md:text-[12.5px]">
+            {ultimoDia && (
+              <span className="font-bold" style={{ color: tema.acento }}>
+                {t("temporada.ultimoDia")}
+              </span>
+            )}
+            {ultimoDia && detalle && (
+              <span aria-hidden className="opacity-40">
+                ·
+              </span>
+            )}
+            {detalle && <span className="opacity-75">{detalle}</span>}
           </p>
         )}
       </div>
 
       <p className="flex items-center gap-2.5">
         <span className="hidden text-[10.5px] uppercase leading-none tracking-[0.12em] opacity-70 sm:block">
-          {cuenta.fase === "antes" ? t("temporada.empiezaEn") : t("temporada.terminaEn")}
+          {cuenta.fase === "antes"
+            ? t("temporada.empiezaEn").replace("{nombre}", nombre)
+            : t("temporada.terminaEn")}
         </span>
         {/* EL CRONÓMETRO, EN GRANDE — lo pidió así el dueño (2026-11-18). El
             del Buen Fin iba a 15px y se leía como una nota al pie de la

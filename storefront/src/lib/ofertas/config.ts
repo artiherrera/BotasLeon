@@ -24,12 +24,18 @@ import { isMX } from "@/lib/market"
  * y ficha, y el descuento solo asoma en el carrito. No hay que tocar ni una
  * línea más para apagarlo todo.
  *
- * ENCENDIDO para Black Friday (2026-11-18), con la ventana puesta del 27 al
- * 30: hasta el 27 no se pinta un solo tachado, porque `descuentoVisible()`
- * exige las TRES condiciones —interruptor, ventana y build—. Encenderlo con
- * nueve días de antelación es a propósito: así el workflow horario entra en
- * su ventana la víspera y dispara el build que hace falta, en vez de depender
- * de que alguien se acuerde de desplegar el viernes a medianoche.
+ * ENCENDIDO desde el 2026-11-18 para la rebaja de noviembre, que corre del 27
+ * al 30 y lleva DOS nombres: Black Friday hasta el domingo, Cyber Monday el
+ * lunes 30. Hasta el 27 no se pintó un solo tachado, porque
+ * `descuentoVisible()` exige las TRES condiciones —interruptor, ventana y
+ * build—. Encenderlo con nueve días de antelación fue a propósito: así el
+ * workflow horario entraba en su ventana la víspera y disparaba el build que
+ * hacía falta, en vez de depender de que alguien se acordara de desplegar el
+ * viernes a medianoche.
+ *
+ * SE APAGA SOLO EL 1 DE DICIEMBRE, pero solo en lo que mira el reloj del
+ * navegador. El catálogo horneado seguirá con los tachados puestos hasta que
+ * alguien despliegue — ver la nota larga de la ventana, aquí abajo.
  */
 export const MOSTRAR_DESCUENTO_EN_SITIO = true
 
@@ -45,14 +51,41 @@ export const MOSTRAR_DESCUENTO_EN_SITIO = true
 export const ROJO_OFERTA = "#C8102E"
 
 /**
- * Black Friday 2026: del viernes 27 al lunes 30 de noviembre.
+ * LA REBAJA DE NOVIEMBRE DE 2026: del viernes 27 al lunes 30. Cuatro días
+ * seguidos, los mismos descuentos — y DOS NOMBRES.
+ *
+ * Del 27 al 29 se llamó Black Friday; el lunes 30 se llama Cyber Monday, por
+ * encargo del dueño ("vamos a mantener las ofertas del Black Friday, pero hoy
+ * es el Cyber Monday"). LA REBAJA NO SE CORTA: es una sola ventana de
+ * descuentos y lo único que cambia de un día para otro es cómo se llama en
+ * pantalla. Las dos sub-ventanas de abajo solo reparten el NOMBRE; los
+ * descuentos los manda REBAJA_INICIO/REBAJA_FIN.
+ *
+ * ESTAS FECHAS NO SON UNA OCURRENCIA: son las de los descuentos automáticos de
+ * Shopify, cotejadas contra la tienda el 2026-11-30. Los nueve descuentos
+ * vivos —"🔥 Hoy te ahorras 15/17/20/21/22/23/24/25/30%" y el del cinto al
+ * 50%— van todos de `startsAt` 2026-11-27T06:00:00Z a `endsAt`
+ * 2026-12-01T05:59:59Z, o sea del 27 a las 00:00 al 30 a las 23:59:59 en hora
+ * de México. Si estas líneas se separan de lo que dice Shopify, el sitio
+ * anuncia un precio que la caja no cobra, que es justo lo que el dueño puso
+ * como condición de que no pasara.
  *
  * Van AQUÍ ARRIBA, antes que la ventana, porque la ventana las usa: un `const`
  * no existe antes de su propia línea y declararlas después revienta en
  * arranque con un ReferenceError, no en compilación.
  */
 export const BLACK_FRIDAY_INICIO = "2026-11-27T00:00:00-06:00"
-export const BLACK_FRIDAY_FIN = "2026-11-30T23:59:59-06:00"
+export const BLACK_FRIDAY_FIN = "2026-11-29T23:59:59-06:00"
+export const CYBER_MONDAY_INICIO = "2026-11-30T00:00:00-06:00"
+export const CYBER_MONDAY_FIN = "2026-11-30T23:59:59-06:00"
+
+/**
+ * Los dos extremos de la rebaja ENTERA, que es lo que miran los descuentos.
+ * Son alias a propósito: el día que la rebaja cambie de fechas se toca un solo
+ * sitio y las dos sub-ventanas del nombre siguen cuadrando.
+ */
+export const REBAJA_INICIO = BLACK_FRIDAY_INICIO
+export const REBAJA_FIN = CYBER_MONDAY_FIN
 
 /**
  * LA VENTANA DE FECHAS.
@@ -85,8 +118,8 @@ export const BLACK_FRIDAY_FIN = "2026-11-30T23:59:59-06:00"
  * que terminara a la medianoche de cada quien seguiría viva dos horas más en
  * Tijuana que en León.
  */
-export const INICIO_DESCUENTO: string | null = BLACK_FRIDAY_INICIO
-export const FIN_DESCUENTO: string | null = BLACK_FRIDAY_FIN
+export const INICIO_DESCUENTO: string | null = REBAJA_INICIO
+export const FIN_DESCUENTO: string | null = REBAJA_FIN
 
 /**
  * EL PORCENTAJE QUE SE ANUNCIA ANTES DE QUE EMPIECE una campaña, escrito a
@@ -146,8 +179,15 @@ export function descuentoVisible(ahoraMs: number = Date.now()): boolean {
  * banca de aquí) y por eso llevaba `soloMx`. Esa bandera se queda en la tabla
  * porque la siguiente campaña mexicana la volverá a necesitar.
  */
-export type Evento = "blackfriday" | "ofertas"
+export type Evento = "blackfriday" | "cibermonday" | "ofertas"
 
+/**
+ * UNA REBAJA, DOS NOMBRES. Las dos filas no son dos promociones: son el mismo
+ * descuento llamándose distinto según el día, y por eso se pegan sin hueco
+ * —el 29 a las 23:59:59 y el 30 a las 00:00:00— y sin solaparse. Un hueco
+ * dejaría un minuto con la rebaja viva y sin nombre; un solape haría que
+ * `eventoActual()` devolviera la primera fila y el nombre nuevo nunca saliera.
+ */
 const TEMPORADAS: { clave: Evento; inicio: number; fin: number; soloMx: boolean }[] = [
   {
     clave: "blackfriday",
@@ -155,14 +195,28 @@ const TEMPORADAS: { clave: Evento; inicio: number; fin: number; soloMx: boolean 
     fin: Date.parse(BLACK_FRIDAY_FIN),
     soloMx: false,
   },
+  {
+    clave: "cibermonday",
+    inicio: Date.parse(CYBER_MONDAY_INICIO),
+    fin: Date.parse(CYBER_MONDAY_FIN),
+    soloMx: false,
+  },
 ]
 
 /**
  * Cómo se llama hoy la temporada.
  *
- * OJO: esto solo decide el NOMBRE. Que las fechas de Black Friday estén aquí
- * no enciende nada —eso lo hace MOSTRAR_DESCUENTO_EN_SITIO— ni se encenderá
- * solo el día 27: hace falta desplegar.
+ * OJO: esto solo decide el NOMBRE. Que las fechas estén aquí no enciende nada
+ * —eso lo hace MOSTRAR_DESCUENTO_EN_SITIO— ni se encendió solo el día 27:
+ * hizo falta desplegar.
+ *
+ * Y CAMBIAR DE NOMBRE TAMBIÉN EXIGE DESPLEGAR, aunque suene a que no. El paso
+ * de Black Friday a Cyber Monday se nota solo en lo que mira el reloj del
+ * NAVEGADOR —el cintillo de la barra, la pestaña del menú, el resumen del
+ * carrito—; la banda de la portada, el título de /ofertas y sus metadatos se
+ * hornean en el build y se quedan con el nombre que tenían. O sea que a
+ * medianoche el sitio se quedaría a medio renombrar: la mitad diciendo Cyber
+ * Monday y la otra mitad Black Friday.
  */
 export function eventoActual(ahoraMs: number = Date.now()): Evento {
   for (const t of TEMPORADAS) {
@@ -173,11 +227,26 @@ export function eventoActual(ahoraMs: number = Date.now()): Evento {
 }
 
 /**
- * La llave del diccionario con el nombre de la temporada: "Black Friday" u
- * "Ofertas".
+ * La llave del diccionario con el nombre de la temporada: "Black Friday",
+ * "Cyber Monday" u "Ofertas". El texto vive en el diccionario (una entrada por
+ * evento) y no aquí: este módulo no debe saber escribir en dos idiomas.
  */
 export function llaveNombreEvento(evento: Evento): string {
   return `oferta.nombre.${evento}`
+}
+
+/**
+ * Las dos llaves del nombre PARTIDO EN DOS que pinta el cintillo ("Black" /
+ * "Friday", "Cyber" / "Monday").
+ *
+ * El cintillo no puede partir `oferta.nombre.*` por el espacio y ya: hay
+ * campañas de una sola palabra, y el corte de un lockup es una decisión de
+ * diseño, no una operación de cadenas. Por eso cada mitad es su propia entrada
+ * del diccionario; la segunda puede ir vacía y entonces el nombre va en un
+ * renglón.
+ */
+export function llavesLockup(evento: Evento): [string, string] {
+  return [`temporada.lockup1.${evento}`, `temporada.lockup2.${evento}`]
 }
 
 /**
@@ -223,6 +292,34 @@ export function eventoAnunciado(): Evento {
 export const RUTA_OFERTAS = "/ofertas"
 
 /**
+ * EL PRIMER INSTANTE DEL ÚLTIMO DÍA DE REBAJA, en hora de México.
+ *
+ * Se arma con la FECHA del cierre y la hora cero, no restándole 24 horas al
+ * cierre: restar horas se equivoca en cuanto una campaña no termine justo a
+ * las 23:59:59, y además daría "último día" a mitad del penúltimo.
+ */
+const INICIO_ULTIMO_DIA =
+  FIN_DESCUENTO !== null ? Date.parse(FIN_DESCUENTO.slice(0, 10) + "T00:00:00-06:00") : null
+
+/**
+ * ¿Hoy es el último día de la rebaja?
+ *
+ * Es lo único verdaderamente nuevo que tiene que decir el Cyber Monday de esta
+ * tienda: no es otra promoción, es el día en que se acaba la que ya hay. Y es
+ * un dato COMPROBABLE —el cierre está en Shopify—, no la escasez inventada
+ * tipo "quedan pocas" que esta tienda no puede afirmar porque no conoce el
+ * inventario por talla.
+ *
+ * Se apaga solo: lo pinta el cintillo, que vive en el navegador y lee su
+ * reloj. Fuera de la ventana de descuentos devuelve false, así que nunca
+ * anuncia el último día de una rebaja que ya terminó.
+ */
+export function esUltimoDia(ahoraMs: number = Date.now()): boolean {
+  if (!descuentoVisible(ahoraMs)) return false
+  return INICIO_ULTIMO_DIA !== null && ahoraMs >= INICIO_ULTIMO_DIA
+}
+
+/**
  * LA ANTESALA: la campaña está anunciada pero todavía no empieza.
  *
  * Antes de que arranquen los descuentos no hay nada que simular, así que el
@@ -259,13 +356,6 @@ export function enAntesala(ahoraMs: number = Date.now()): boolean {
  * Fuera de campaña devuelve null y el dato no se publica: un precio de lista
  * no caduca.
  */
-export function finDeTemporada(ahoraMs: number = Date.now()): string | null {
-  for (const t of TEMPORADAS) {
-    if (t.soloMx && !isMX) continue
-    if (ahoraMs >= t.inicio && ahoraMs <= t.fin) {
-      return new Date(t.fin).toISOString().slice(0, 10)
-    }
-  }
-  // Sin temporada con nombre, manda la ventana del interruptor, si la hay.
+export function finDeTemporada(): string | null {
   return FIN_MS !== null ? new Date(FIN_MS).toISOString().slice(0, 10) : null
 }

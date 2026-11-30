@@ -1,6 +1,8 @@
 import {
   BLACK_FRIDAY_INICIO,
   BLACK_FRIDAY_FIN,
+  CYBER_MONDAY_INICIO,
+  CYBER_MONDAY_FIN,
   eventoActual,
   type Evento,
 } from "@/lib/ofertas/config"
@@ -14,11 +16,11 @@ import {
  * dos fechas allá, no tocar esto.
  *
  * EN LOS DOS MERCADOS. El Buen Fin era de CONCANACO y la banca mexicana, así
- * que su módulo empezaba con `if (!isMX) return null`. Black Friday no: es
- * tan de allá como de aquí —más, de hecho—, y el dueño lo pidió para las dos
- * tiendas (2026-11-18). Por eso aquí no hay ninguna condición de mercado; la
- * decide la tabla TEMPORADAS de config.ts con su bandera `soloMx`, que es el
- * único sitio donde debe vivir esa regla.
+ * que su módulo empezaba con `if (!isMX) return null`. Black Friday y Cyber
+ * Monday no: son tan de allá como de aquí —más, de hecho—, y el dueño los
+ * pidió para las dos tiendas (2026-11-18). Por eso aquí no hay ninguna
+ * condición de mercado; la decide la tabla TEMPORADAS de config.ts con su
+ * bandera `soloMx`, que es el único sitio donde debe vivir esa regla.
  *
  * LAS HORAS SON LAS DE MÉXICO, no las del visitante. Un cronómetro que
  * terminara a la medianoche de cada quien dejaría la promoción viva dos horas
@@ -33,11 +35,23 @@ import {
  * comprador.
  */
 
-/** La temporada que se está contando, y sus dos extremos. */
+/**
+ * Las temporadas que se cuentan, y sus dos extremos.
+ *
+ * Una fila POR NOMBRE, no por promoción: la rebaja de noviembre es una sola y
+ * se llama Black Friday hasta el domingo y Cyber Monday el lunes 30. El reloj
+ * de cada una cuenta hasta SU cierre, así que el domingo a las 23:59:59 el
+ * contador no llega a cero y desaparece — se renueva con el nombre nuevo y
+ * vuelve a contar, ahora hasta el cierre de verdad de la rebaja.
+ */
 const VENTANAS: Partial<Record<Evento, { inicio: number; fin: number }>> = {
   blackfriday: {
     inicio: Date.parse(BLACK_FRIDAY_INICIO),
     fin: Date.parse(BLACK_FRIDAY_FIN),
+  },
+  cibermonday: {
+    inicio: Date.parse(CYBER_MONDAY_INICIO),
+    fin: Date.parse(CYBER_MONDAY_FIN),
   },
 }
 

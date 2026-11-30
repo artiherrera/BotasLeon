@@ -161,8 +161,8 @@ const MENU: MenuItem[] = [
    * HOY NO SE PINTA: hayVitrina() es false con el interruptor de ofertas
    * apagado, así que el menú tiene un hueco menos y ninguna promesa muerta.
    * Vuelve sola en cuanto se encienda una campaña, con el nombre que le ponga
-   * llaveVitrina() —"Black Friday" u "Ofertas"—, para que no se quede
-   * anunciando en enero algo de noviembre.
+   * llaveVitrina() —"Black Friday", "Cyber Monday" u "Ofertas"—, para que no
+   * se quede anunciando en enero algo de noviembre.
    */
   {
     label: "nav.outlet",
@@ -249,9 +249,9 @@ export function MegaMenu() {
               style={
                 // EL COLOR LO PONE LA TEMPORADA. Era ROJO_OFERTA fijo —el rojo
                 // del Buen Fin— y con el cintillo de arriba ya en negro de
-                // Black Friday la pestaña roja se leía como de otra tienda. En
-                // antesala manda el evento ANUNCIADO: hoy todavía no es Black
-                // Friday, pero la pestaña ya lo dice.
+                // campaña la pestaña roja se leía como de otra tienda. En
+                // antesala manda el evento ANUNCIADO: la campaña todavía no
+                // empieza, pero la pestaña ya la nombra.
                 item.temporada
                   ? {
                       backgroundColor: fondoTemporada(

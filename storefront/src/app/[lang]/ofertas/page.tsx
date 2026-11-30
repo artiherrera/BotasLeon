@@ -8,6 +8,7 @@ import { T } from "@/components/T"
 import { getProducts } from "@/lib/shopify"
 import { pageMetadata } from "@/lib/seo"
 import { isLocale } from "@/lib/i18n/config"
+import { DICTIONARY } from "@/lib/i18n/dictionary"
 import { descuentoMaximo } from "@/lib/ofertas/datos"
 import {
   eventoActual,
@@ -33,9 +34,10 @@ import { whatsappHref, genericWhatsappMessage } from "@/lib/whatsapp"
  * LA DIRECCIÓN NO CAMBIA CON LA TEMPORADA, aunque el título sí. Una dirección
  * que se llamara /black-friday en diciembre rompería cada enlace compartido,
  * cada anuncio y cada correo que ya salió. El título, en cambio, sigue a la
- * fecha: "Black Friday" del 27 al 30 de noviembre, y "Ofertas" el resto del
- * año, que es la palabra honesta — el descuento sigue ahí, lo que se acabó es
- * el nombre de la campaña. Ver lib/ofertas/config.ts.
+ * fecha: "Black Friday" del 27 al 29 de noviembre, "Cyber Monday" el lunes 30
+ * —la misma rebaja con otro nombre— y "Ofertas" el resto del año, que es la
+ * palabra honesta: el descuento sigue ahí, lo que se acabó es el nombre de la
+ * campaña. Ver lib/ofertas/config.ts.
  *
  * QUÉ LISTA: las botas que traen `oferta`, o sea aquellas en las que Shopify
  * cobró menos al meterlas a un carrito. No se filtra por precio de
@@ -155,8 +157,19 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const antesala = enAntesala()
   const maximo = antesala ? DESCUENTO_ANUNCIADO : descuentoMaximo()
   const evento = eventoActual()
+  /**
+   * EL NOMBRE SALE DEL DICCIONARIO, NO DE UN `if` CON LA CAMPAÑA ESCRITA.
+   *
+   * Decía `evento === "blackfriday" ? "Black Friday" : ...`, y eso quiere decir
+   * que al estrenar la campaña siguiente —el 2026-11-30, de Black Friday a
+   * Cyber Monday— el `<title>` y la descripción de esta página se habrían
+   * quedado anunciando la anterior mientras el resto del sitio ya decía la
+   * nueva. Aquí no hay hook ni <T>, porque los metadatos se arman en el
+   * servidor, así que se lee el diccionario directo: es la misma entrada que
+   * usa el cintillo, no una copia.
+   */
   const nombre =
-    evento === "blackfriday" ? "Black Friday" : es ? "Ofertas" : "Deals"
+    DICTIONARY[llaveNombreEvento(evento)]?.[es ? "es" : "en"] ?? (es ? "Ofertas" : "Deals")
   /**
    * SIN NADA QUE ENSEÑAR, QUE NO SE INDEXE.
    *

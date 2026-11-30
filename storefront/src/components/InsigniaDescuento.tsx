@@ -41,7 +41,7 @@ import { fondoTemporada } from "@/lib/ofertas/temas"
  * etiqueta sale de ahí.
  *
  * Blanco sobre el rojo que usaba el Buen Fin da 5.89:1 y sobre el negro de
- * Black Friday 21:1; los dos holgados para la AA.
+ * Black Friday y Cyber Monday 21:1; los dos holgados para la AA.
  */
 
 /**
@@ -80,9 +80,9 @@ export function InsigniaDescuento({
 }: {
   pct: number
   /**
-   * El color de la TEMPORADA por defecto —hoy el negro de Black Friday, antes
-   * el rojo del Buen Fin—. Era `ROJO_OFERTA` fijo y eso dejaba la etiqueta
-   * roja debajo de un cintillo negro.
+   * El color de la TEMPORADA por defecto —hoy el negro de la rebaja de
+   * noviembre, antes el rojo del Buen Fin—. Era `ROJO_OFERTA` fijo y eso
+   * dejaba la etiqueta roja debajo de un cintillo negro.
    *
    * Josepha le pasa SU rosa: esa landing existe para no parecerse al resto
    * del sitio y meterle el color de la campaña sería justo lo que no debe
