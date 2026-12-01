@@ -99,7 +99,6 @@ const QUICK_LINKS: Array<{ label: string; href: string; temporada?: boolean }> =
   // es la pestaña propia que en escritorio tiene en la barra.
   { label: "nav.josepha", href: "/josepha" },
   { label: "nav.brands", href: "/marcas" },
-  { label: "nav.combos", href: "/combos" },
   // La pestaña de temporada sustituyó a Outlet, igual que en el escritorio
   // (ver MegaMenu, que explica por qué Outlet no volvió). Va en el rojo de la
   // campaña y el nombre lo decide la fecha, no una cadena fija. Con el

@@ -27,12 +27,24 @@ import { useLocale } from "@/lib/i18n/context"
  * las quince y no hay que tocarlas una por una.
  *
  * ANCHOS, medidos en el navegador con la fuente real (Instrument Sans Medium
- * 13px, tracking .08em) y no estimados a ojo. Última medición: 2026-11-09, al
- * añadir Josepha al menú.
+ * 13px, tracking .08em) y no estimados a ojo. Última medición: 2026-12-01, al
+ * quitar Combos del menú.
  *
- *   logo 116 · menú ES en mayúsculas 728 (Hombre 95 · Mujer 80 · Accesorios
- *   127 · Marcas 94 · Josepha 83 · Combos 81 · Outlet 74 · Visítanos 94) ·
- *   grupo derecho 140 sin buscador, 340 con él · dos gaps de 16.
+ *   logo 116 · menú ES en mayúsculas 573 (Hombre 95 · Mujer 80 · Accesorios
+ *   127 · Marcas 94 · Josepha 83 · Visítanos 94) · grupo derecho 140 sin
+ *   buscador, 340 con él · dos gaps de 16.
+ *
+ * QUITAR COMBOS LIBERÓ 81px y el menú pasó de 728 a 573 —los otros 74 son la
+ * pestaña de temporada, que hoy no se pinta porque no hay campaña—. La fila
+ * pide ahora 861 sin buscador (antes 1016) y 1061 con él (antes 1216): donde
+ * a 1100 sobraban 4px ahora sobran 159, y a 1280 con el campo escrito, donde
+ * sobraban CERO, ahora sobran 139.
+ *
+ * AUN ASÍ NO SE BAJAN LOS PUNTOS DE CORTE (1150 el menú, 1340 el buscador
+ * escrito). Que quepa no es razón para moverlos: es una decisión de diseño y
+ * nadie la pidió. Y antes de apurarlos hay que medir CON UNA CAMPAÑA
+ * ENCENDIDA, porque el ancho de la pestaña de temporada lo pone el nombre de
+ * la campaña —"Outlet" medía 74; "Cyber Monday" es casi el doble—.
  *
  * El .contenedor deja ancho−80 (2,5rem de aire por lado desde 768px). Sin
  * buscador la fila pide 1016, así que a 1100 sobran 4px: demasiado poco para

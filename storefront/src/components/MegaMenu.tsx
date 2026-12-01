@@ -144,10 +144,6 @@ const MENU: MenuItem[] = [
     label: "nav.josepha",
     href: "/josepha",
   },
-  {
-    label: "nav.combos",
-    href: "/combos",
-  },
   /**
    * LA PESTAÑA DE TEMPORADA, EN ROJO, EN EL SITIO QUE OCUPABA OUTLET.
    *

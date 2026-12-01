@@ -103,7 +103,7 @@ function parseJudgemeCount(mf: RawMetafield): number | null {
  *
  * La oferta se pega AQUÍ, en el único sitio por el que pasan todos los
  * productos del sitio, y no en cada página: hay tarjetas en la portada, en los
- * listados, en las marcas, en los combos, en el buscador y en los recomendados,
+ * listados, en las marcas, en el buscador y en los recomendados,
  * y un precio que apareciera en unas y no en otras sería peor que no enseñarlo.
  * Si el interruptor está apagado, `ofertaDe` devuelve null y todo sigue como
  * antes sin tocar una línea más.

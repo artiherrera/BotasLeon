@@ -4,9 +4,16 @@ import type { Product } from "@/lib/shopify/types"
 /**
  * Lo que hace falta para meter una pieza al carrito desde fuera de su ficha.
  *
- * Vive aquí, y no dentro de un componente, porque lo usan los dos sitios donde
- * se arma una oferta sin abrir el producto: las tiras de la ficha
- * (OpcionesCompra) y el armador de la página de combos (ArmaCombo).
+ * Vive aquí, y no dentro de un componente, porque lo usan todos los sitios
+ * donde se mete una pieza al carrito sin abrir su ficha: las tiras de
+ * promoción (OpcionesCompra, SugerenciaCinto) y el selector de talla de la
+ * ficha (ProductOptions).
+ *
+ * EL NOMBRE DEL ARCHIVO SE QUEDÓ VIEJO. Se llamó así por la página /combos,
+ * que se quitó el 2026-12-01; esto no es la página ni se fue con ella — es el
+ * manejo de tallas del que depende la ficha de cada bota. Renombrarlo a
+ * `piezas.ts` tocaría siete importaciones y no cambia nada, así que se deja,
+ * pero no hay que leerlo como "lo que queda de los combos".
  *
  * EL CATÁLOGO TIENE LAS TALLAS DE DOS MANERAS y las dos hay que atenderlas:
  * las botas las llevan en el metacampo `shopify.shoe-size` (son de variante

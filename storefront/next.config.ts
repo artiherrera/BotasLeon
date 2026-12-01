@@ -90,6 +90,17 @@ const nextConfig: NextConfig = {
         permanent: true,
       })),
       { source: "/buen-fin", destination: "/es/ofertas", permanent: true },
+      // Y /combos → /products. La página se quitó el 2026-12-01 por encargo
+      // del dueño. La promoción que anunciaba —el cinto a mitad llevando
+      // botas— NO se fue: sigue dentro de cada ficha de bota, así que quien
+      // llegue por un enlace viejo tiene que acabar en las botas, no en un
+      // 404 ni en los cinturones. Permanente, como la de arriba.
+      ...["es", "en"].map((l) => ({
+        source: `/${l}/combos`,
+        destination: `/${l}/products`,
+        permanent: true,
+      })),
+      { source: "/combos", destination: "/es/products", permanent: true },
     ];
   },
   // Sin redirect /ninos → /nino: la sección Niños no existe (páginas sin

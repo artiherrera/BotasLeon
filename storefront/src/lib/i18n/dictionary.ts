@@ -673,48 +673,10 @@ export const DICTIONARY: Record<string, Entry> = {
   },
   "tira.talla": { es: "Talla para", en: "Size for" },
   "tira.eligeTalla": { es: "Elige la talla", en: "Choose the size" },
-  // La página de combos. "Combo" aquí es literal: dos piezas DISTINTAS que se
-  // llevan juntas. El segundo par a mitad no lo es —lo corrigió el dueño en su
-  // día— y por eso su bloque se llama por su nombre, no "combo".
-  "combos.eyebrow": { es: "Promociones", en: "Promotions" },
-  "combos.titulo": { es: "Arma tu combo", en: "Build your combo" },
-  // "Dos promociones" mientras hubo dos. El segundo par se apagó el 2026-10-13
-  // y su bloque dejó de pintarse solo (ArmaCombo devuelve null sin piezas),
-  // pero este texto se habría quedado contando una que ya no existe.
-  "combos.intro": {
-    es: "Las promociones vivas de la tienda. Elige las piezas y las tallas aquí; el descuento se aplica solo en el carrito.",
-    en: "The store's live promotions. Pick the pieces and sizes here; the discount applies by itself in the cart.",
-  },
-  "combos.cinto.titulo": { es: "Bota + cinto", en: "Boot + belt" },
-  "combos.cinto.nota": {
-    es: "Llevando botas, el cinto sale a mitad de precio. Aquí van las más vendidas; con cualquier otra del catálogo también aplica.",
-    en: "With boots, the belt is half off. These are the best sellers; any other boot in the catalog works too.",
-  },
-  "combos.cinto.rotuloA": { es: "Elige tu bota", en: "Pick your boot" },
-  "combos.cinto.rotuloB": { es: "Elige tu cinto, a mitad", en: "Pick your belt, half off" },
-  "combos.par.titulo": { es: "Dos pares, el segundo a mitad", en: "Two pairs, second at half" },
-  "combos.par.nota": {
-    es: "Puedes combinar modelos y colores: no tienen que ser el mismo par.",
-    en: "Mix models and colors: they don't have to be the same pair.",
-  },
-  "combos.par.rotuloA": { es: "Elige el primero", en: "Pick the first one" },
-  "combos.par.rotuloB": { es: "Elige el segundo, a mitad", en: "Pick the second, half off" },
-  "combos.total": { es: "Total del combo", en: "Combo total" },
-  "combos.elige": { es: "Elige las dos piezas para ver el total.", en: "Pick both pieces to see the total." },
-  "combos.completa": { es: "Elige las dos piezas y sus tallas", en: "Pick both pieces and their sizes" },
-  "combos.agregar": { es: "Agregar el combo", en: "Add the combo" },
-  "combos.pie": {
-    es: "Los descuentos los aplica la tienda al llegar al carrito, no se necesita código. El del cinto es uno por pedido.",
-    en: "Discounts are applied in the cart, no code needed. One belt per order.",
-  },
-  // Sugerencia del carrito (SugerenciaCinto.tsx). NO dice "otros compradores
-  // también llevaron": eso necesita datos de compra conjunta que esta tienda
-  // todavía no tiene. Dice lo que sí es verdad, que además vende más.
-  "combos.vacio": {
-    es: "Ahora mismo no hay combos activos. Las promociones van y vienen: cuando haya una, aquí la verás armada y lista.",
-    en: "There are no active combos right now. Promotions come and go: when one is live, you'll find it here ready to build.",
-  },
-  "combos.vacioCta": { es: "Ver todas las botas", en: "See all boots" },
+  // LA TIRA DEL CINTO, DENTRO DE CADA FICHA DE BOTA. Es lo que queda de la
+  // promoción bota + cinto desde que se quitó la página /combos (2026-12-01):
+  // el descuento sigue vivo en Shopify y se sigue ofreciendo aquí, que es
+  // donde de verdad se decide la compra.
   "sugerencia.titulo": {
     es: "Añade un cinto a mitad de precio",
     en: "Add a belt at half price",
@@ -729,7 +691,6 @@ export const DICTIONARY: Record<string, Entry> = {
   "sugerencia.medida": { es: "Medida del cinto (pulgadas)", en: "Belt size (inches)" },
   "sugerencia.eligeMedida": { es: "Elige la medida", en: "Pick the size" },
   "sugerencia.agregar": { es: "Agregar el cinto", en: "Add the belt" },
-  "nav.combos": { es: "Combos", en: "Combos" },
   "tira.ahorras": { es: "Ahorras", en: "You save" },
   "opciones.titulo": { es: "Qué te llevas", en: "What you're getting" },
   "opciones.solo": { es: "Solo la bota", en: "The boot only" },
