@@ -82,6 +82,14 @@ const nextConfig: NextConfig = {
   // cambio lo es, que es además lo que hace a Google traspasar el valor del
   // enlace en vez de indexar dos direcciones.
   async redirects() {
+    // EL IDIOMA DE LA VERSIÓN SIN PREFIJO LO PONE EL MERCADO. Una regla sin
+    // prefijo (/combos, /buen-fin) se resuelve ANTES que el proxy, así que el
+    // idioma no se negocia: va escrito aquí. Estaba fijo en "es", y en la
+    // tienda en dólares —donde el idioma por defecto es el inglés, ver
+    // lib/i18n/config.ts— eso dejaba a un comprador de Texas en el catálogo
+    // en español. Mismo criterio que el resto del sitio: lo decide el
+    // MERCADO del build, nunca el idioma del que escribe la regla.
+    const inicial = process.env.NEXT_PUBLIC_MARKET === "MX" ? "es" : "en";
     return [
       ...(await redireccionesShopify(["es", "en"])),
       ...["es", "en"].map((l) => ({
@@ -89,7 +97,7 @@ const nextConfig: NextConfig = {
         destination: `/${l}/ofertas`,
         permanent: true,
       })),
-      { source: "/buen-fin", destination: "/es/ofertas", permanent: true },
+      { source: "/buen-fin", destination: `/${inicial}/ofertas`, permanent: true },
       // Y /combos → /products. La página se quitó el 2026-12-01 por encargo
       // del dueño. La promoción que anunciaba —el cinto a mitad llevando
       // botas— NO se fue: sigue dentro de cada ficha de bota, así que quien
@@ -100,7 +108,7 @@ const nextConfig: NextConfig = {
         destination: `/${l}/products`,
         permanent: true,
       })),
-      { source: "/combos", destination: "/es/products", permanent: true },
+      { source: "/combos", destination: `/${inicial}/products`, permanent: true },
     ];
   },
   // Sin redirect /ninos → /nino: la sección Niños no existe (páginas sin
