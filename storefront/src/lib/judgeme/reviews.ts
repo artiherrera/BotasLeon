@@ -36,9 +36,29 @@ export async function fetchAllReviews(): Promise<JudgemeReview[]> {
   doc.querySelectorAll(".jdgm-rev").forEach((el) => {
     const href = el.querySelector(".jdgm-rev__prod-link")?.getAttribute("href") ?? ""
     const m = href.match(/\/products\/([^#?/]+)/)
+    /**
+     * LAS FOTOS SE BUSCAN EN DOS SITIOS, y el orden importa.
+     *
+     * Judge.me pinta cada foto como un <a class="jdgm-rev__pic-link"> con la
+     * imagen GRANDE en el href, y dentro un <img> con una versión chica. Se
+     * prefiere el <img> porque su URL ya viene al tamaño de miniatura: tirar
+     * del href serviría un 1024 dentro de un cuadro de 64px.
+     *
+     * Pero el <img> es lo que el widget carga en diferido, y el día que
+     * cambien a un marcador de posición —o a un `srcset` sin `src`— las fotos
+     * desaparecerían del sitio sin un solo error en consola. Por eso el href
+     * del enlace va detrás como red: misma foto, otra talla. El de-duplicado
+     * es por la URL SIN parámetros, así que las dos variantes de la misma foto
+     * cuentan como una y gana la primera, que es la chica.
+     */
     const seen = new Set<string>()
-    const photos = Array.from(el.querySelectorAll("img"))
-      .map((img) => img.getAttribute("data-src") || img.getAttribute("src") || "")
+    const deImg = Array.from(el.querySelectorAll("img")).map(
+      (img) => img.getAttribute("data-src") || img.getAttribute("src") || ""
+    )
+    const deEnlace = Array.from(el.querySelectorAll(".jdgm-rev__pic-link")).map(
+      (a) => a.getAttribute("data-mfp-src") || a.getAttribute("href") || ""
+    )
+    const photos = [...deImg, ...deEnlace]
       .filter((s) => s.includes("review-images"))
       .filter((s) => {
         const base = s.split("?")[0]
@@ -65,9 +85,28 @@ export async function fetchAllReviews(): Promise<JudgemeReview[]> {
   return out
 }
 
+/**
+ * La fecha de una reseña tal como la escribe Judge.me ("2026-12-04 02:14:36
+ * UTC"), que no es una fecha ISO: sin la T ni la Z, Safari la rechaza entera.
+ */
+function parseFecha(s: string): Date {
+  return new Date(s.replace(" UTC", "").replace(" ", "T") + "Z")
+}
+
+/**
+ * La fecha de una reseña en milisegundos, para ORDENAR.
+ *
+ * Devuelve 0 si no se pudo leer, así que una fecha rota manda la reseña al
+ * final en vez de tumbar el orden entero.
+ */
+export function tiempoResena(s: string): number {
+  const t = parseFecha(s).getTime()
+  return Number.isNaN(t) ? 0 : t
+}
+
 /** Formatea la fecha de una reseña al locale dado. */
 export function formatReviewDate(s: string, dateLocale: string): string {
-  const d = new Date(s.replace(" UTC", "").replace(" ", "T") + "Z")
+  const d = parseFecha(s)
   if (Number.isNaN(d.getTime())) return s.slice(0, 10)
   return d.toLocaleDateString(dateLocale, { day: "numeric", month: "short", year: "numeric" })
 }

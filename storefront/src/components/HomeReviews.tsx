@@ -6,6 +6,7 @@ import { useLocale, useT } from "@/lib/i18n/context"
 import {
   fetchAllReviews,
   formatReviewDate,
+  tiempoResena,
   type JudgemeReview,
 } from "@/lib/judgeme/reviews"
 
@@ -18,8 +19,12 @@ import {
  * opiniones, y el matiz se entiende. En la portada, fuera de contexto, una de
  * cuatro solo resta.
  *
- * Ya no es carrusel: tres tarjetas fijas. Con ocho reseñas en toda la tienda,
- * un riel con flechas prometía un fondo que no existe.
+ * Ya no es carrusel: tres tarjetas fijas. Cuando se hizo había ocho reseñas en
+ * toda la tienda (hoy 22) y un riel con flechas prometía un fondo que no
+ * existía.
+ *
+ * CUÁLES TRES: ver la nota de la selección, aquí abajo. No es un detalle —es
+ * lo único que decide si esta sección envejece o no—.
  *
  * Client component: fetch + DOMParser en cliente, así el home sigue siendo
  * estático — la sección se rellena tras hidratar y, si no hay reseñas, no se
@@ -58,13 +63,40 @@ export function HomeReviews() {
         if (all.length) {
           setAvg(all.reduce((s, r) => s + r.rating, 0) / all.length)
         }
-        // Cinco estrellas y con texto. Las que traen título se pintan primero:
-        // la tarjeta lo pone en display y sin él se ve coja.
-        const best = all
+        /**
+         * QUÉ TRES RESEÑAS SE ENSEÑAN. Dos reglas, y las dos nacen de un
+         * fallo reportado por el dueño el 2026-12-03: "no se ven las imágenes
+         * que se dejan en reseñas" y "no se han actualizado las reseñas".
+         *
+         * Las dos cosas eran la misma: aquí se ordenaba por TENER TÍTULO y
+         * nada más —`Number(!!b.title) - Number(!!a.title)`—, con el argumento
+         * de que la tarjeta pone el título en display y sin él se ve coja. El
+         * resultado medido ese día: de 22 reseñas, la portada enseñaba
+         * siempre las mismas tres de septiembre, y las DOS únicas con foto de
+         * la tienda no salían jamás. Una reseña nueva sin título —como la del
+         * 3 de diciembre, cinco estrellas y con foto— se iba al final de la
+         * cola y no se veía nunca. Lo que el dueño leía como "no se
+         * actualiza" era literalmente eso.
+         *
+         * 1. POR FECHA, la más nueva primero. Explícita, no la del widget:
+         *    que el orden de la sección dependa de en qué orden le dé la gana
+         *    devolver el HTML a Judge.me es un fallo esperando a pasar.
+         * 2. LA MÁS NUEVA CON FOTO ABRE LA FILA. Una foto que tomó un cliente
+         *    con su teléfono —la bota puesta, en la calle— prueba más que
+         *    cualquier frase, y es lo que esta sección existe para hacer. Si
+         *    no hay ninguna con foto, las tres son las más nuevas y ya.
+         *
+         * El título dejó de mandar a propósito: era la causa. Una tarjeta sin
+         * título se lee perfectamente —estrellas, texto, foto y firma—, y
+         * preferir el título por encima de todo es lo que dejó la sección
+         * congelada tres meses.
+         */
+        const elegibles = all
           .filter((r) => r.rating === 5 && r.body.trim().length > 3)
-          .sort((a, b) => Number(!!b.title) - Number(!!a.title))
-          .slice(0, MAX_CARDS)
-        setReviews(best)
+          .sort((a, b) => tiempoResena(b.date) - tiempoResena(a.date))
+        const conFoto = elegibles.find((r) => r.photos.length > 0)
+        const resto = elegibles.filter((r) => r !== conFoto)
+        setReviews((conFoto ? [conFoto, ...resto] : resto).slice(0, MAX_CARDS))
       })
       .catch(() => {
         if (active) setReviews([])
@@ -99,6 +131,11 @@ export function HomeReviews() {
             <Stars n={r.rating} />
             {r.title && <p className="display-s mt-3">{r.title}</p>}
             <p className="cuerpo medida-lectura mt-2 text-text-muted">{r.body}</p>
+            {/* LA FOTO, A 96px Y NO A 56. Es la prueba de la sección —la bota
+                puesta, en la calle, fotografiada por quien la compró— y a 56
+                dentro de una tarjeta de 380 se leía como un icono: no se
+                distinguía la bota. Sigue siendo una miniatura y no una
+                portada; lo que se arregla es que se vea LO QUE ES. */}
             {r.photos.length > 0 && (
               <div className="mt-4 flex gap-2">
                 {r.photos.slice(0, 3).map((src, i) => (
@@ -107,7 +144,7 @@ export function HomeReviews() {
                     key={i}
                     src={src}
                     alt={t("review.photoAlt")}
-                    className="h-14 w-14 object-cover"
+                    className="h-24 w-24 object-cover"
                   />
                 ))}
               </div>
