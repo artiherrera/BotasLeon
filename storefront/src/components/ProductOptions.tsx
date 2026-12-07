@@ -405,16 +405,22 @@ export function ProductOptions({
   // build de Estados Unidos formatSizeWithUs devuelve solo "US 7" y entonces
   // el chip queda de un renglón, sin hueco. Un cinturón no pasa por la escala
   // de calzado (usaEscalaDeCalzado), así que ahí tampoco hay segundo renglón.
+  //
+  // `tipoEscala` ES POR REJILLA, NO POR PRODUCTO, y en un combo es lo único que
+  // separa una talla de la otra: la de bota pasa por la escala del producto
+  // ("28" → "US 9" en el sitio en dólares) y la de cinturón entra con `null`,
+  // porque está en pulgadas y convertirla la volvería "US 17".
   const sizeButton = (
     value: string,
     active: boolean,
     available: boolean,
-    onClick: () => void
+    onClick: () => void,
+    tipoEscala: string | null = product.productType
   ) => {
     const [arriba, abajo] = formatSizeWithUs(
       value,
       genderHandle,
-      product.productType
+      tipoEscala
     ).split(" · ")
     return (
       <button
@@ -558,13 +564,16 @@ export function ProductOptions({
                 const varias = sizeOptions.length > 1
                 const elegida = selection[opcion.name]
                 const faltaEsta = showSizeError && !elegida
+                const deCinto = esMedidaDeCinto(opcion.name)
+                // En pulgadas no se convierte nada. Ver sizeButton.
+                const tipoEscala = deCinto ? null : product.productType
                 return (
                   <div key={opcion.id} className={i > 0 ? "mt-6" : ""}>
                     <p className={`eyebrow text-xs mb-3 ${faltaEsta ? "text-terracotta" : "text-text-muted"}`}>
-                      {varias ? opcion.name : t("filters.size")}
+                      {varias ? t(deCinto ? "pdp.tallaCinto" : "pdp.tallaBota") : t("filters.size")}
                       {elegida && (
                         <span className="ml-2 text-text normal-case tracking-normal font-medium">
-                          {formatSizeWithUs(elegida, genderHandle, product.productType)}
+                          {formatSizeWithUs(elegida, genderHandle, tipoEscala)}
                         </span>
                       )}
                     </p>
@@ -585,10 +594,16 @@ export function ProductOptions({
                            hayVarianteDisponible. */
                         const candidateAvailable = hayVarianteDisponible(product, candidateSel)
                         const isActive = elegida === value
-                        return sizeButton(value, isActive, candidateAvailable, () => {
-                          setOption(opcion.name, value)
-                          setShowSizeError(false)
-                        })
+                        return sizeButton(
+                          value,
+                          isActive,
+                          candidateAvailable,
+                          () => {
+                            setOption(opcion.name, value)
+                            setShowSizeError(false)
+                          },
+                          tipoEscala
+                        )
                       })}
                     </div>
                     {/* CADA MEDIDA CON SU NOTA, cuando hay más de una.
@@ -598,7 +613,7 @@ export function ProductOptions({
                         un consejo de bota colgando de la medida de la cintura.
                         Con una sola talla no se pinta nada aquí y la nota sigue
                         donde siempre, abajo. */}
-                    {varias && (esMedidaDeCinto(opcion.name) ? <NotaCinto /> : <NotaAjuste />)}
+                    {varias && (deCinto ? <NotaCinto /> : <NotaAjuste />)}
                   </div>
                 )
               })

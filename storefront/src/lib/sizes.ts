@@ -26,7 +26,7 @@ export type GenderHandle =
   | undefined
 
 import { isMX } from "@/lib/market"
-import { BOOT_PRODUCT_TYPES } from "@/lib/shopify/taxonomy"
+import { BOOT_PRODUCT_TYPES, COMBO_PRODUCT_TYPE } from "@/lib/shopify/taxonomy"
 
 /** Corrimiento MX→US por sexo, o null si no aplica (niños/unisex/desconocido). */
 export function usOffset(gender: GenderHandle): number | null {
@@ -75,8 +75,27 @@ export function mxToUs(mxSize: string | number, gender: GenderHandle): string | 
  * uno por uno: un tipo nuevo que nadie contempló no se convierte, que es el lado
  * seguro del error.
  */
+/**
+ * UN COMBO TAMBIÉN, PERO SOLO SU MEDIDA DE BOTA.
+ *
+ * Un combo (ver /combos) lleva dos medidas: la bota, en la escala mexicana que
+ * se convierte, y el cinturón, en pulgadas. Por eso entra en esta lista —en
+ * botasleon.com un "28" a secas no le dice nada a nadie— y por eso QUIEN LLAMA
+ * tiene que pasar `null` como tipo para la rejilla del cinturón. Si no, el 36
+ * de cintura saldría como "US 17", que es justo el disparate contra el que
+ * avisa el párrafo de arriba. ProductOptions lo hace con esMedidaDeCinto().
+ *
+ * Mientras el combo no tenga el metacampo "Sexo objetivo" en Shopify, la
+ * conversión no tiene con qué hacerse y se cae sola a la talla mexicana: esto
+ * no inventa un sexo, solo deja la puerta abierta para cuando el dato esté.
+ */
+const TIPOS_CON_ESCALA_DE_CALZADO: readonly string[] = [
+  ...BOOT_PRODUCT_TYPES,
+  COMBO_PRODUCT_TYPE,
+]
+
 export function usaEscalaDeCalzado(productType?: string | null): boolean {
-  return (BOOT_PRODUCT_TYPES as readonly string[]).includes(productType ?? "")
+  return TIPOS_CON_ESCALA_DE_CALZADO.includes(productType ?? "")
 }
 
 export function formatSizeWithUs(

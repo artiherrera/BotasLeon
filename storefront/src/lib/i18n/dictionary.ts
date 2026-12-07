@@ -697,6 +697,18 @@ export const DICTIONARY: Record<string, Entry> = {
    * abriendo cualquiera de las fichas: una piel, dos piezas, dos tallas que
    * elige el cliente y un solo pedido.
    */
+  /**
+   * LOS DOS RÓTULOS DE TALLA DE UN COMBO.
+   *
+   * Hasta aquí se pintaba el nombre que trae la opción de Shopify, que está
+   * escrito en español ("Talla de bota"). En la .mx da igual, pero en
+   * botasleon.com el sitio se lee en inglés y el selector diría "TALLA DE
+   * BOTA" en medio de una ficha en inglés. Se traducen aquí, con las dos
+   * únicas medidas que un combo tiene; cualquier otra opción de talla que
+   * aparezca algún día sigue cayendo al nombre de Shopify.
+   */
+  "pdp.tallaBota": { es: "Talla de bota", en: "Boot size" },
+  "pdp.tallaCinto": { es: "Talla del cinturón", en: "Belt size" },
   "combos.eyebrow": { es: "Combos", en: "Combos" },
   "combos.titulo": { es: "Bota y cinturón, de la misma piel", en: "Boot and belt, same leather" },
   "combos.intro": {
