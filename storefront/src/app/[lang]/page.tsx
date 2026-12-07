@@ -145,20 +145,26 @@ export default async function HomePage() {
           pareja={nuevosHombre.length > 0 ? "abajo" : null}
         />
 
-        {/* EL ACCESO DIRECTO A JOSEPHA, pedido del dueño el 2026-11-10. Va
-            pegado a las novedades de mujer porque son botines de mujer, y
-            antes de las exóticas —que son de hombre— para no partir la
-            lectura. Llega a los dos bordes y trae los colores de su página:
-            ver BandaJosepha. */}
+        {/* LOS COMBOS, ARRIBA DE JOSEPHA. Lo pidió el dueño el 2026-12-07,
+            el mismo día que los subió: nacieron entre las exóticas y los
+            cintos —un combo es una bota Y un cinto, hacía de puente— y de ahí
+            suben a la primera fila después de las novedades. Es producto
+            nuevo y caro (de $4,799 a $6,699) que el sitio no había enseñado
+            nunca; enterrado seis secciones más abajo no lo veía quien no
+            bajaba. Ver components/Combos.tsx. */}
+        <Combos />
+
+        {/* EL ACCESO DIRECTO A JOSEPHA, pedido del dueño el 2026-11-10. Nació
+            pegado a las novedades de mujer —son botines de mujer— y hoy los
+            combos se cuelan entre medias por encargo del dueño; lo que se
+            conserva, que era la otra mitad del motivo, es que siga ANTES de
+            las exóticas, que son de hombre, para no partir la lectura. Llega a
+            los dos bordes y trae los colores de su página: ver BandaJosepha. */}
         <BandaJosepha />
 
         {/* Ocho exóticas al azar, sin mirar el sexo: pedido del dueño, justo
             después de las novedades por género. */}
         <BotasExoticas pool={exoticas} />
-
-        {/* Los combos, entre las botas y los cintos: un combo es las dos
-            cosas, así que hace de puente. Ver components/Combos.tsx. */}
-        <Combos />
 
         {/* Los cintos como tarjetas, después de las exóticas. */}
         <Cinturones />

@@ -14,10 +14,11 @@ import type { Product } from "@/lib/shopify/types"
  * leyenda, "Ver todo" a la derecha y una regla— para que la portada siga
  * leyéndose como una sola pieza.
  *
- * VA PEGADA A LOS CINTURONES, justo antes. Un combo es una bota Y un cinto, así
- * que es el puente natural entre la fila de botas exóticas que lo precede y la
- * de cintos que lo sigue; y quien venía a mirar cintos descubre ahí que puede
- * llevárselo con la bota a juego.
+ * VA ARRIBA DE JOSEPHA, justo después de las dos filas de novedades. Nació
+ * entre las exóticas y los cintos —un combo es una bota Y un cinto, así que
+ * hacía de puente entre las dos filas— y el dueño la subió el mismo día: es
+ * producto nuevo y de los más caros del catálogo (de $4,799 a $6,699), y seis
+ * secciones más abajo solo lo veía quien bajara hasta el final.
  *
  * OCHO Y NO QUINCE. Es el mismo número que la fila de exóticas, y por la misma
  * razón: la portada enseña una muestra y "Ver todo" se encarga del resto.
