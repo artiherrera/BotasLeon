@@ -711,6 +711,13 @@ export const DICTIONARY: Record<string, Entry> = {
   "pdp.tallaCinto": { es: "Talla del cinturón", en: "Belt size" },
   "combos.eyebrow": { es: "Combos", en: "Combos" },
   "combos.titulo": { es: "Bota y cinturón, de la misma piel", en: "Boot and belt, same leather" },
+  // La leyenda de la FILA DE LA PORTADA. Una sola línea, como la de los
+  // cintos: ahí la sección es una muestra entre otras seis y el párrafo largo
+  // de /combos rompería el ritmo de la página.
+  "combos.home.desc": {
+    es: "El par y su cinturón, cortados de la misma piel y en un solo pedido.",
+    en: "The pair and its belt, cut from the same hide and shipped in one order.",
+  },
   "combos.intro": {
     es: "Cada combo trae el par y su cinturón cortados de la misma piel. Eliges tu talla de bota y tu talla de cinturón en la ficha, y las dos piezas salen en un solo pedido.",
     en: "Each combo brings the pair and its belt cut from the same hide. You pick your boot size and your belt size on the product page, and both pieces ship in a single order.",

@@ -6,6 +6,7 @@ import { BrandGrid } from "@/components/BrandGrid"
 import { FAQAccordion } from "@/components/FAQAccordion"
 import { LoMasNuevo } from "@/components/LoMasNuevo"
 import { Cinturones } from "@/components/Cinturones"
+import { Combos } from "@/components/Combos"
 import { HechoEnLeonStrip } from "@/components/HechoEnLeonStrip"
 import { HomeReviews } from "@/components/HomeReviews"
 import { StoreVisitSection } from "@/components/StoreVisitSection"
@@ -154,6 +155,10 @@ export default async function HomePage() {
         {/* Ocho exóticas al azar, sin mirar el sexo: pedido del dueño, justo
             después de las novedades por género. */}
         <BotasExoticas pool={exoticas} />
+
+        {/* Los combos, entre las botas y los cintos: un combo es las dos
+            cosas, así que hace de puente. Ver components/Combos.tsx. */}
+        <Combos />
 
         {/* Los cintos como tarjetas, después de las exóticas. */}
         <Cinturones />
