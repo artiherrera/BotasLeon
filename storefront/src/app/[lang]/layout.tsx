@@ -11,10 +11,11 @@ import { GoogleAnalytics } from "@/components/GoogleAnalytics"
 import { MetaPixel } from "@/components/MetaPixel"
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/StructuredData"
 import { PopupPromo } from "@/components/PopupPromo"
-import { getPopup } from "@/lib/shopify"
+import { getPopup, hayCombos } from "@/lib/shopify"
 import { notFound } from "next/navigation"
 import { LocaleProvider } from "@/lib/i18n/context"
 import { OfertasProvider } from "@/lib/ofertas/contexto"
+import { CatalogoProvider } from "@/lib/catalogo/contexto"
 import { descuentoMaximo } from "@/lib/ofertas/datos"
 import { LOCALES, isLocale, type Locale } from "@/lib/i18n/config"
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/seo"
@@ -164,6 +165,11 @@ export default async function RootLayout({
   // si el metaobjeto todavía no existe en el admin), y entonces no se pinta.
   const popup = await getPopup()
 
+  // ¿Este mercado vende combos? Lo decide el catálogo de Shopify, no el
+  // mercado: hoy los quince combos solo están en el mexicano, y el día que el
+  // dueño los sume al de dólares la pestaña aparece sola. Ver hayCombos().
+  const conCombos = await hayCombos()
+
   // El idioma sale del segmento [lang]: SSR ya en el idioma correcto. Las rutas
   // siguen siendo estáticas (generateStaticParams pre-genera es y en); Amplify
   // las sirve sin 500.
@@ -222,10 +228,12 @@ export default async function RootLayout({
               lib/ofertas/contexto.tsx: un dato que cambia en cada build no
               puede viajar como código generado. */}
           <OfertasProvider maximo={descuentoMaximo()}>
+          <CatalogoProvider hayCombos={conCombos}>
           {children}
           <CartDrawer />
           <Toast />
           <MiniCarrito />
+          </CatalogoProvider>
           </OfertasProvider>
         </CartProvider>
         <CookiesBanner />

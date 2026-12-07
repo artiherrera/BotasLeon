@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { isCombo } from "@/lib/shopify/taxonomy"
 import Image from "next/image"
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import type { Product, Image as ShopifyImage } from "@/lib/shopify/types"
@@ -230,7 +231,9 @@ export function ProductCard({
           )}
           {nueva && product.availableForSale && !onSale && !promoPar && (
             <span className="bg-bg text-text border border-border eyebrow text-xs px-2 py-1">
-              {t("card.badgeNew")}
+              {/* "Nueva" vale para una bota; un combo es masculino. Ver la
+                  nota de card.badgeNew en el diccionario. */}
+              {t(isCombo(product) ? "card.badgeNewM" : "card.badgeNew")}
             </span>
           )}
         </div>

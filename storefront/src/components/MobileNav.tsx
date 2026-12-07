@@ -19,6 +19,7 @@ import {
 } from "@/lib/ofertas/config"
 import { fondoTemporada } from "@/lib/ofertas/temas"
 import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
+import { useHayCombos } from "@/lib/catalogo/contexto"
 
 /**
  * MobileNav — hamburger + drawer lateral para navegación mobile.
@@ -94,11 +95,21 @@ const CATEGORIES: Category[] = [
   },
 ]
 
-const QUICK_LINKS: Array<{ label: string; href: string; temporada?: boolean }> = [
+const QUICK_LINKS: Array<{
+  label: string
+  href: string
+  temporada?: boolean
+  /** Solo si ESTE mercado vende combos. Ver useHayCombos(). */
+  combos?: boolean
+}> = [
   // Josepha PRIMERO y suelta, no escondida dentro de Mujer: en el teléfono
   // es la pestaña propia que en escritorio tiene en la barra.
   { label: "nav.josepha", href: "/josepha" },
   { label: "nav.brands", href: "/marcas" },
+  // Combos: vuelve el 2026-12-07, en el mismo renglón que ocupaba antes de
+  // quitarse. Solo se pinta donde se venden —hoy la .mx— porque en el mercado
+  // en dólares /combos contesta 404. Ver MegaMenu, que lo explica entero.
+  { label: "nav.combos", href: "/combos", combos: true },
   // La pestaña de temporada sustituyó a Outlet, igual que en el escritorio
   // (ver MegaMenu, que explica por qué Outlet no volvió). Va en el rojo de la
   // campaña y el nombre lo decide la fecha, no una cadena fija. Con el
@@ -123,6 +134,7 @@ const COMPANY_LINKS = [
 export function MobileNav() {
   const { t } = useLocale()
   const maximoOferta = useDescuentoMaximo()
+  const conCombos = useHayCombos()
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const hamburgerRef = useRef<HTMLButtonElement>(null)
@@ -362,7 +374,9 @@ export function MobileNav() {
           {/* Quick links: Marcas + Outlet */}
           <div className="px-5 pt-6 pb-2 border-t border-border mt-2">
             {QUICK_LINKS.filter(
-              (link) => !link.temporada || hayVitrina(maximoOferta)
+              (link) =>
+                (!link.temporada || hayVitrina(maximoOferta)) &&
+                (!link.combos || conCombos)
             ).map((link) => (
               <Link
                 key={link.href}

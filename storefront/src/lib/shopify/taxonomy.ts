@@ -37,6 +37,37 @@ export const ACCESSORY_PRODUCT_TYPES = [
 
 export type AccessoryProductType = (typeof ACCESSORY_PRODUCT_TYPES)[number]
 
+/**
+ * LOS COMBOS: BOTA Y CINTURÓN EN UN SOLO PRODUCTO.
+ *
+ * No son botas ni accesorios, son una tercera cosa, y por eso tienen su propio
+ * `productType` en Shopify ("Combos") y su propia sección. Lo que trae un
+ * combo de verdad son DOS piezas, así que:
+ *
+ *  - NO entra en /hombre, /mujer, /nino ni en "Lo más nuevo" de la portada:
+ *    esas rejillas son de calzado y `isBoot` ya lo deja fuera solo.
+ *  - NO entra en /accesorios por lo mismo.
+ *  - NO entra en /products ("Todas las botas"): lo decidió el dueño el
+ *    2026-12-07. Son lo más nuevo del catálogo y, sin filtro, los quince
+ *    ocupaban las quince primeras tarjetas y enterraban las botas que se
+ *    anuncian.
+ *  - NO entra en el catálogo impreso (scripts/generate-catalog.mjs lo filtra
+ *    con su propia lista de tipos): su etiqueta de tallas asume un número
+ *    mexicano y un combo lleva dos medidas, bota y cintura.
+ *  - SÍ entra en la búsqueda, en su sección /combos, y tiene ficha propia.
+ *
+ * SOLO EXISTEN EN EL MERCADO MEXICANO. Medido contra la Storefront API el
+ * 2026-12-07: en contexto US la consulta devuelve cero y la ficha llega nula.
+ * Por eso la sección y su pestaña del menú se encienden con DATOS (ver
+ * `hayCombos` y lib/combos/contexto), no con `isMX`: el día que el dueño los
+ * sume al mercado en dólares, botasleon.com los enseña sin tocar código.
+ */
+export const COMBO_PRODUCT_TYPE = "Combos"
+
+export function isCombo(product: { productType?: string | null }): boolean {
+  return (product.productType ?? "").trim() === COMBO_PRODUCT_TYPE
+}
+
 // Slug ↔ productType mapping para sub-rutas /accesorios/[categoria].
 // Slugs SIN acentos para URLs limpias e indexables.
 export const ACCESSORY_SLUG_TO_TYPE: Record<string, AccessoryProductType> = {

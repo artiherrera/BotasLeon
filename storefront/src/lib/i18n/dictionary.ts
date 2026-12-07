@@ -145,6 +145,16 @@ export const DICTIONARY: Record<string, Entry> = {
   },
   "nav.cta.accessories": { es: "Ver todos los accesorios", en: "Shop all accessories" },
   "nav.brands": { es: "Marcas", en: "Brands" },
+  // La pestaña COMBOS. "Combo" se queda igual en inglés: así lo dice el
+  // nombre de los quince productos en Shopify ("Combo Petatillo Café") y
+  // traducirlo a "Bundle" dejaría el menú diciendo una palabra y la ficha
+  // otra. La descripción es la que sale bajo el enlace en el cajón del
+  // teléfono: el nombre solo no dice que vienen dos piezas.
+  "nav.combos": { es: "Combos", en: "Combos" },
+  "nav.combos.desc": {
+    es: "Bota y cinturón de la misma piel",
+    en: "Boot and belt in the same leather",
+  },
   "nav.outlet": { es: "Outlet", en: "Outlet" },
   "nav.visit": { es: "Visítanos", en: "Visit Us" },
   "nav.byStyle": { es: "Por estilo", en: "By style" },
@@ -673,6 +683,26 @@ export const DICTIONARY: Record<string, Entry> = {
   },
   "tira.talla": { es: "Talla para", en: "Size for" },
   "tira.eligeTalla": { es: "Elige la talla", en: "Choose the size" },
+  /**
+   * LA SECCIÓN DE COMBOS (app/[lang]/combos).
+   *
+   * Tres llaves, no las veinte de la página vieja: aquella era un armador con
+   * dos bloques, rótulos y totales; esta es una rejilla y solo necesita
+   * encabezado. Ver el comentario de la página.
+   *
+   * NINGUNA PROMETE AHORRO. Los quince combos llegaron a Shopify sin precio de
+   * comparación, así que el sitio no puede probar que cuesten menos que las dos
+   * piezas por separado, y un "ahorras" sin respaldo es justo lo que esta
+   * tienda no escribe. Lo que dice el texto es lo que se puede comprobar
+   * abriendo cualquiera de las fichas: una piel, dos piezas, dos tallas que
+   * elige el cliente y un solo pedido.
+   */
+  "combos.eyebrow": { es: "Combos", en: "Combos" },
+  "combos.titulo": { es: "Bota y cinturón, de la misma piel", en: "Boot and belt, same leather" },
+  "combos.intro": {
+    es: "Cada combo trae el par y su cinturón cortados de la misma piel. Eliges tu talla de bota y tu talla de cinturón en la ficha, y las dos piezas salen en un solo pedido.",
+    en: "Each combo brings the pair and its belt cut from the same hide. You pick your boot size and your belt size on the product page, and both pieces ship in a single order.",
+  },
   // LA TIRA DEL CINTO, DENTRO DE CADA FICHA DE BOTA. Es lo que queda de la
   // promoción bota + cinto desde que se quitó la página /combos (2026-12-01):
   // el descuento sigue vivo en Shopify y se sigue ofreciendo aquí, que es
@@ -995,7 +1025,16 @@ export const DICTIONARY: Record<string, Entry> = {
   // El botón "Agregar" se retiró de la tarjeta: competía con la foto y creaba
   // carritos sin talla que no podían pagar. Al pasar el cursor aparece esto.
   "card.chooseSize": { es: "Elegir talla", en: "Choose size" },
+  // "Nueva" porque lo que lleva la insignia es una BOTA. Un combo no: es un
+  // combo, masculino, y en quince tarjetas seguidas "NUEVA" se lee como una
+  // falta de ortografía. En inglés las dos son la misma palabra.
+  //
+  // PENDIENTE QUE NO ES DE LOS COMBOS: con esta misma llave, un BOTÍN y un
+  // CINTURÓN recién subidos también dicen "NUEVA". Viene de antes y se arregla
+  // aparte, cuando el dueño decida; aquí solo se atiende lo que esta sección
+  // trajo.
   "card.badgeNew": { es: "Nueva", en: "New" },
+  "card.badgeNewM": { es: "Nuevo", en: "New" },
   // El badge de outlet se deriva de compareAtPrice (ver lib/utils saleInfo).
   // Hoy no se pinta en ninguna tarjeta: los 103 productos tienen el precio de
   // comparación en 0. Se pintará solo en cuanto el dueño capture uno.
@@ -1021,6 +1060,9 @@ export const DICTIONARY: Record<string, Entry> = {
   "listing.pair": { es: "par", en: "pair" },
   "listing.pieces": { es: "piezas", en: "items" },
   "listing.piece": { es: "pieza", en: "item" },
+  // Un combo no se cuenta en pares ni en piezas: lleva un par Y un cinturón.
+  "listing.combo": { es: "combo", en: "combo" },
+  "listing.combos": { es: "combos", en: "combos" },
 
   // ── Ficha: acordeones ────────────────────────────────────────────────
   // "Detalles", NO "Detalles y medidas": comprobado contra la Storefront API

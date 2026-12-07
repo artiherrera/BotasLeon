@@ -28,8 +28,10 @@ import {
 import {
   ACCESSORY_PRODUCT_TYPES,
   BOOT_PRODUCT_TYPES,
+  COMBO_PRODUCT_TYPE,
   isAccessory,
   isBoot,
+  isCombo,
 } from "./taxonomy"
 import type {
   Popup, Product, Collection, HeroSlide, Image, Brand, CategoryCard, PageInfo } from "./types"
@@ -505,8 +507,67 @@ export async function getAccessories(
   })
 }
 
+// === Combos (bota + cinturón en un solo producto) ===
+
+/**
+ * LA CONSULTA VA AL SERVIDOR, no se filtra en JS.
+ *
+ * `getAccessories` hace lo contrario —trae ciento y filtra aquí— y su
+ * comentario explica por qué: `product_type:` exige el valor EXACTO con sus
+ * acentos, y "Clásicas" se presta a fallar. "Combos" no tiene acentos, así que
+ * aquí sí se puede pedir a Shopify solo lo que hace falta: quince productos en
+ * vez de ciento. Comprobado contra la Storefront API el 2026-12-07 —quince de
+ * quince en contexto MX— junto con su negación, `-product_type:Combos`, que es
+ * la que usa /products para dejarlos fuera.
+ */
+export async function getCombos(first = 60): Promise<Product[]> {
+  const { products } = await getProducts({
+    first,
+    query: `product_type:${COMBO_PRODUCT_TYPE}`,
+    // Lo más nuevo primero, igual que /products: el dueño sube los combos por
+    // tandas y la última es la que anuncia.
+    sortKey: "CREATED_AT",
+    reverse: true,
+  })
+  // Cinturón de seguridad: si algún día el filtro del servidor cambia de
+  // comportamiento, que no se cuele una bota en la sección de combos.
+  return products.filter(isCombo)
+}
+
+/**
+ * ¿Este mercado vende combos?
+ *
+ * Es lo que decide si la pestaña COMBOS se pinta en el menú y si /combos
+ * existe. Se pregunta a Shopify en vez de mirar el mercado porque los combos
+ * hoy solo están en el catálogo mexicano, pero eso es un dato del panel, no
+ * una ley: el día que el dueño los sume al mercado en dólares, botasleon.com
+ * los enseña sin que nadie toque el código. Y al revés: si los despublica, la
+ * pestaña se va sola en el siguiente despliegue y no deja un enlace a una
+ * página vacía.
+ *
+ * Pide UNO solo, que es todo lo que hace falta para contestar sí o no. Si
+ * Shopify falla contesta `false`: vale más un menú sin pestaña que una pestaña
+ * que lleve a un hueco.
+ */
+export async function hayCombos(): Promise<boolean> {
+  try {
+    const combos = await getCombos(1)
+    return combos.length > 0
+  } catch (e) {
+    console.error("[hayCombos]", e instanceof Error ? e.message : e)
+    return false
+  }
+}
+
 // Re-export para callers que solo necesitan las constantes (ej. rutas).
-export { ACCESSORY_PRODUCT_TYPES, BOOT_PRODUCT_TYPES, isAccessory, isBoot }
+export {
+  ACCESSORY_PRODUCT_TYPES,
+  BOOT_PRODUCT_TYPES,
+  COMBO_PRODUCT_TYPE,
+  isAccessory,
+  isBoot,
+  isCombo,
+}
 
 // === Hero slides (Metaobjects) ===
 

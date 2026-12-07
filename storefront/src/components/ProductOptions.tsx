@@ -10,7 +10,7 @@ import { SizeFinder } from "./SizeFinder"
 import { NotaAjuste, NotaCinto } from "./PDPNotasTalla"
 import { formatSizeWithUs } from "@/lib/sizes"
 import { formatMoney } from "@/lib/utils"
-import { COLOR_OPTION_NAMES, findVariantBySelection } from "@/lib/pdp/variants"
+import { COLOR_OPTION_NAMES, hayVarianteDisponible } from "@/lib/pdp/variants"
 import type { Product } from "@/lib/shopify/types"
 import { useT } from "@/lib/i18n/context"
 import { isMX } from "@/lib/market"
@@ -56,6 +56,15 @@ function isSizeOption(name: string): boolean {
   return SIZE_OPTION_NAMES.includes(name) || normalize(name).includes("talla")
 }
 
+/**
+ * ¿Esta medida es de CINTURÓN? Solo importa en una ficha con varias tallas —un
+ * combo—, para colgarle a cada rejilla la nota que le toca: la de la cintura
+ * ("dos pulgadas sobre el pantalón") o la del empeine.
+ */
+function esMedidaDeCinto(name: string): boolean {
+  return normalize(name).includes("cintur")
+}
+
 export function ProductOptions({
   product,
   hermanosPromo,
@@ -77,8 +86,28 @@ export function ProductOptions({
   /** Los cintos se miden en pulgadas y con otra regla. Ver NotaCinto. */
   const esCinturon = (product.productType ?? "").toLowerCase().includes("cintur")
 
-  // ¿La talla viene como VARIANTE (opción del producto)?
-  const sizeOption = product.options.find((o) => isSizeOption(o.name)) ?? null
+  /**
+   * ¿La talla viene como VARIANTE (opción del producto)? Y OJO: PUEDEN SER DOS.
+   *
+   * Un combo (bota + cinturón en un solo producto, ver /combos) trae "Talla de
+   * bota" Y "Talla del cinturón": 15 × 7 = 105 variantes. Antes esto buscaba
+   * la PRIMERA opción de talla y las demás caían en `variantOptions`, con la
+   * rejilla de color. Se pintaban las dos, sí, pero `needsSize` solo vigilaba
+   * la primera: quien elegía su talla de bota y tocaba comprar se encontraba
+   * el botón APAGADO diciendo "combinación no disponible" —porque sin la talla
+   * del cinturón no hay variante que resolver— sin que nada le dijera que le
+   * faltaba la segunda medida. Callejón sin salida en la única pantalla donde
+   * se decide la compra.
+   *
+   * Ahora se exigen TODAS: el guardia de talla no deja comprar hasta que las
+   * dos están elegidas, y mientras falte alguna el botón dice "selecciona tu
+   * talla" y salta al selector, igual que con una.
+   */
+  const sizeOptions = useMemo(
+    () => product.options.filter((o) => isSizeOption(o.name)),
+    [product.options]
+  )
+  const sizeOption = sizeOptions[0] ?? null
 
   // Si NO, leemos las tallas del metacampo shopify.shoe-size (labels), en
   // orden numérico (22, 22.5, 23, …).
@@ -108,7 +137,11 @@ export function ProductOptions({
   const [showSizeError, setShowSizeError] = useState(false)
   const sizeRef = useRef<HTMLDivElement>(null)
 
-  const sizeSelected = sizeOption ? !!selection[sizeOption.name] : metaSize !== null
+  // Con dos tallas hacen falta LAS DOS. Con una, esto es exactamente lo de
+  // antes.
+  const sizeSelected = sizeOption
+    ? sizeOptions.every((o) => !!selection[o.name])
+    : metaSize !== null
   const needsSize = hasSizes && !sizeSelected
 
   // Producto de una sola variante SIN tallas de ningún tipo → nada que elegir.
@@ -141,8 +174,10 @@ export function ProductOptions({
   const agotado = !product.availableForSale || (!sizeOption && !isAvailable)
 
   // Opciones de variante que NO son talla (color, etc.) ni la "Title" default.
+  // `sizeOptions` y no `sizeOption`: con dos tallas, la segunda iba aquí y se
+  // pintaba junto al color, lejos de su pareja y fuera del guardia de talla.
   const variantOptions = product.options.filter(
-    (o) => o !== sizeOption && normalize(o.name) !== "title"
+    (o) => !sizeOptions.includes(o) && normalize(o.name) !== "title"
   )
 
   const selectMetaSize = (value: string) => {
@@ -476,8 +511,9 @@ export function ProductOptions({
             <div className={`flex flex-wrap ${isColor ? "gap-4" : "gap-2"}`}>
               {option.values.map((value) => {
                 const candidateSel = { ...selection, [option.name]: value }
-                const matchVariant = findVariantBySelection(product, candidateSel)
-                const candidateAvailable = matchVariant?.availableForSale ?? false
+                // Mismo criterio que en las tallas: un color no está agotado
+                // por que no se haya elegido la talla todavía.
+                const candidateAvailable = hayVarianteDisponible(product, candidateSel)
                 const isActive = currentValue === value
 
                 if (isColor) {
@@ -510,42 +546,86 @@ export function ProductOptions({
         // cabecera); en un teléfono de 360-390 el aviso se parte en dos
         // renglones y sube a ~140, medido en el navegador.
         <div ref={sizeRef} className="scroll-mt-[156px] md:scroll-mt-[124px]">
-          <p className={`eyebrow text-xs mb-3 ${showSizeError && needsSize ? "text-terracotta" : "text-text-muted"}`}>
-            {t("filters.size")}
-            {sizeOption && selection[sizeOption.name] && (
-              <span className="ml-2 text-text normal-case tracking-normal font-medium">
-                {formatSizeWithUs(selection[sizeOption.name], genderHandle, product.productType)}
-              </span>
-            )}
-            {!sizeOption && metaSize && (
-              <span className="ml-2 text-text normal-case tracking-normal font-medium">
-                {formatSizeWithUs(metaSize, genderHandle, product.productType)}
-              </span>
-            )}
-          </p>
-          {showSizeError && needsSize && (
-            <p className="text-base font-semibold text-terracotta mb-3" role="alert">
-              {t("pdp.sizeError")} ↓
-            </p>
-          )}
-          <div className={`flex flex-wrap gap-2 rounded-sm transition-shadow ${showSizeError && needsSize ? "ring-2 ring-terracotta ring-offset-4 ring-offset-bg" : ""}`}>
-            {sizeOption
-              ? sizeOption.values.map((value) => {
-                  const candidateSel = { ...selection, [sizeOption.name]: value }
-                  const matchVariant = findVariantBySelection(product, candidateSel)
-                  const candidateAvailable = matchVariant?.availableForSale ?? false
-                  const isActive = selection[sizeOption.name] === value
-                  return sizeButton(value, isActive, candidateAvailable, () => {
-                    setOption(sizeOption.name, value)
-                    setShowSizeError(false)
-                  })
-                })
-              : metaSizes.map((value) =>
-                  sizeButton(value, metaSize === value, !agotado, () =>
-                    selectMetaSize(value)
-                  )
+          {/* UNA REJILLA POR CADA TALLA QUE PIDA EL PRODUCTO.
+              Con una —el caso de las 113 botas y de los cinturones— esto pinta
+              exactamente lo de siempre: rótulo "TALLA", el aviso y la rejilla.
+              Con dos —un combo— cada rejilla lleva el nombre que trae de
+              Shopify ("Talla de bota", "Talla del cinturón"), porque "TALLA"
+              dos veces no distingue nada, y el aro rojo marca LA QUE FALTA, no
+              siempre la primera. */}
+          {sizeOption
+            ? sizeOptions.map((opcion, i) => {
+                const varias = sizeOptions.length > 1
+                const elegida = selection[opcion.name]
+                const faltaEsta = showSizeError && !elegida
+                return (
+                  <div key={opcion.id} className={i > 0 ? "mt-6" : ""}>
+                    <p className={`eyebrow text-xs mb-3 ${faltaEsta ? "text-terracotta" : "text-text-muted"}`}>
+                      {varias ? opcion.name : t("filters.size")}
+                      {elegida && (
+                        <span className="ml-2 text-text normal-case tracking-normal font-medium">
+                          {formatSizeWithUs(elegida, genderHandle, product.productType)}
+                        </span>
+                      )}
+                    </p>
+                    {/* El aviso, una sola vez y arriba: es el que explica el
+                        clic que no compró. */}
+                    {i === 0 && showSizeError && needsSize && (
+                      <p className="text-base font-semibold text-terracotta mb-3" role="alert">
+                        {t("pdp.sizeError")} ↓
+                      </p>
+                    )}
+                    <div className={`flex flex-wrap gap-2 rounded-sm transition-shadow ${faltaEsta ? "ring-2 ring-terracotta ring-offset-4 ring-offset-bg" : ""}`}>
+                      {opcion.values.map((value) => {
+                        const candidateSel = { ...selection, [opcion.name]: value }
+                        /* LO QUE FALTA ELEGIR NO DESCARTA NADA. Con la
+                           coincidencia exacta, en un combo —dos tallas— esta
+                           línea apagaba TODOS los chips de las dos rejillas y
+                           la ficha no se podía comprar. Ver
+                           hayVarianteDisponible. */
+                        const candidateAvailable = hayVarianteDisponible(product, candidateSel)
+                        const isActive = elegida === value
+                        return sizeButton(value, isActive, candidateAvailable, () => {
+                          setOption(opcion.name, value)
+                          setShowSizeError(false)
+                        })
+                      })}
+                    </div>
+                    {/* CADA MEDIDA CON SU NOTA, cuando hay más de una.
+                        En la ficha de un combo las dos rejillas van seguidas y
+                        la nota común quedaba debajo de la del CINTURÓN
+                        diciendo "si tienes el empeine alto, sube media talla":
+                        un consejo de bota colgando de la medida de la cintura.
+                        Con una sola talla no se pinta nada aquí y la nota sigue
+                        donde siempre, abajo. */}
+                    {varias && (esMedidaDeCinto(opcion.name) ? <NotaCinto /> : <NotaAjuste />)}
+                  </div>
+                )
+              })
+            : (
+              <>
+                <p className={`eyebrow text-xs mb-3 ${showSizeError && needsSize ? "text-terracotta" : "text-text-muted"}`}>
+                  {t("filters.size")}
+                  {metaSize && (
+                    <span className="ml-2 text-text normal-case tracking-normal font-medium">
+                      {formatSizeWithUs(metaSize, genderHandle, product.productType)}
+                    </span>
+                  )}
+                </p>
+                {showSizeError && needsSize && (
+                  <p className="text-base font-semibold text-terracotta mb-3" role="alert">
+                    {t("pdp.sizeError")} ↓
+                  </p>
                 )}
-          </div>
+                <div className={`flex flex-wrap gap-2 rounded-sm transition-shadow ${showSizeError && needsSize ? "ring-2 ring-terracotta ring-offset-4 ring-offset-bg" : ""}`}>
+                  {metaSizes.map((value) =>
+                    sizeButton(value, metaSize === value, !agotado, () =>
+                      selectMetaSize(value)
+                    )
+                  )}
+                </div>
+              </>
+            )}
           {genderHandle && (
             <p className="nota mt-2">
               {isMX ? "MX · US" : "US"} ·{" "}
@@ -560,8 +640,11 @@ export function ProductOptions({
 
           {/* Cómo queda el número, antes de elegirlo. Un cinto tiene su propia
               guía —dos pulgadas sobre el pantalón— y no tiene empeine, así que
-              la nota de las botas ahí sobraba. */}
-          {esCinturon ? <NotaCinto /> : <NotaAjuste />}
+              la nota de las botas ahí sobraba.
+
+              Con VARIAS tallas ya se pintó una por rejilla, arriba, pegada a la
+              medida que explica. */}
+          {sizeOptions.length > 1 ? null : esCinturon ? <NotaCinto /> : <NotaAjuste />}
 
           {/* Buscador de talla (marca conocida / medir el pie) */}
           <SizeFinder genderHandle={genderHandle} />

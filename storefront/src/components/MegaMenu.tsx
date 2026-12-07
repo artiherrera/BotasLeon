@@ -13,6 +13,7 @@ import {
 } from "@/lib/ofertas/config"
 import { fondoTemporada } from "@/lib/ofertas/temas"
 import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
+import { useHayCombos } from "@/lib/catalogo/contexto"
 
 /**
  * MegaMenu — navegación principal con dropdowns full-width.
@@ -46,6 +47,8 @@ type MenuItem = {
   label: string
   /** Se pinta en el rojo de la temporada y el nombre lo decide la fecha. */
   temporada?: boolean
+  /** Solo se pinta si ESTE mercado vende combos. Ver useHayCombos(). */
+  combos?: boolean
   href: string
   sections?: Section[]
   ctaHref?: string
@@ -145,6 +148,24 @@ const MENU: MenuItem[] = [
     href: "/josepha",
   },
   /**
+   * COMBOS, DE VUELTA Y EN SU SITIO DE ANTES.
+   *
+   * Se quitó el 2026-12-01 porque la página era un armador sin producto
+   * propio, y vuelve el 2026-12-07 porque el dueño subió quince combos de
+   * verdad a Shopify. Va aquí, donde estaba, para no mover de sitio una
+   * pestaña que los clientes ya conocían de septiembre.
+   *
+   * NO SE PINTA SI EL MERCADO NO LOS VENDE. Hoy los quince están solo en el
+   * catálogo mexicano, así que en botasleon.com esta pestaña no existe —y su
+   * página contesta 404— en vez de llevar a una rejilla vacía. Lo decide un
+   * DATO de Shopify, no `isMX`: ver lib/catalogo/contexto.
+   */
+  {
+    label: "nav.combos",
+    href: "/combos",
+    combos: true,
+  },
+  /**
    * LA PESTAÑA DE TEMPORADA, EN ROJO, EN EL SITIO QUE OCUPABA OUTLET.
    *
    * El dueño la pidió para el Buen Fin (2026-11-10): "en la nav bar quita
@@ -176,6 +197,7 @@ const CLOSE_DELAY_MS = 200
 export function MegaMenu() {
   const { t } = useLocale()
   const maximoOferta = useDescuentoMaximo()
+  const conCombos = useHayCombos()
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -204,7 +226,22 @@ export function MegaMenu() {
     return () => window.removeEventListener("keydown", handler)
   }, [openIdx])
 
-  const activeItem = openIdx !== null ? MENU[openIdx] : null
+  /**
+   * LAS PESTAÑAS QUE DE VERDAD SE PINTAN, calculadas UNA vez.
+   *
+   * Antes el filtro vivía dentro del .map y `activeItem` leía `MENU[openIdx]`:
+   * dos listas distintas con el mismo índice. Mientras las pestañas
+   * escondibles fueran las últimas no se notaba —ninguna de las que abren
+   * panel va después—, pero era una trampa esperando a que alguien metiera una
+   * pestaña con desplegable al final. Con los combos ya son dos las que se
+   * esconden, así que se arregla ahora: una lista, un índice.
+   */
+  const visibles = MENU.filter(
+    (item) =>
+      (!item.temporada || hayVitrina(maximoOferta)) && (!item.combos || conCombos)
+  )
+
+  const activeItem = openIdx !== null ? visibles[openIdx] : null
   const showPanel = activeItem?.sections && activeItem.sections.length > 0
 
   return (
@@ -213,7 +250,7 @@ export function MegaMenu() {
         className="hidden min-[1150px]:flex items-center"
         onMouseLeave={scheduleClose}
       >
-        {MENU.filter((item) => !item.temporada || hayVitrina(maximoOferta)).map((item, idx) => (
+        {visibles.map((item, idx) => (
           <div
             key={item.label}
             onMouseEnter={() => open(idx)}

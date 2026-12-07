@@ -46,10 +46,19 @@ type Props = {
   // a loadMoreProducts. Si las rutas /hombre, /mujer, /nino, /marcas/X
   // adoptan paginación en el futuro, pueden pasarlo también.
   initialPageInfo?: PageInfo
+  /**
+   * El filtro con el que el servidor pidió la PRIMERA página, para que
+   * "Cargar más" pida las siguientes igual. Hoy solo lo usa /products, para
+   * dejar los combos fuera del catálogo de botas; sin él, la tarjeta 49 en
+   * adelante los devolvería.
+   */
+  consulta?: string
   // La unidad del conteo. Este MISMO componente lista cinturones en
   // /accesorios y sombreros en la página de una marca: ahí "pares" sería
-  // mentira, y en un listado de botas "productos" no dice nada.
-  unidad?: "pares" | "piezas"
+  // mentira, y en un listado de botas "productos" no dice nada. Un combo
+  // tampoco se cuenta en pares —lleva un par Y un cinturón—, así que tiene la
+  // suya: "15 combos".
+  unidad?: "pares" | "piezas" | "combos"
 }
 
 const SIZE_OPTION_NAMES = ["Talla", "Talla del calzado", "Size"]
@@ -229,6 +238,7 @@ export function ProductsListing({
   initialStyle,
   initialPageInfo,
   unidad = "pares",
+  consulta,
   ordenInicial = "default",
 }: Props & { ordenInicial?: SortKey }) {
   const t = useT()
@@ -567,14 +577,15 @@ export function ProductsListing({
   }, [filters, facets, locale, t])
 
   // Conteo con su unidad. Un listado de cintos no se cuenta en pares.
-  const unidadDe = (n: number) =>
-    unidad === "piezas"
-      ? n === 1
-        ? t("listing.piece")
-        : t("listing.pieces")
-      : n === 1
-        ? t("listing.pair")
-        : t("listing.pairs")
+  const unidadDe = (n: number) => {
+    const [uno, varios] =
+      unidad === "piezas"
+        ? (["listing.piece", "listing.pieces"] as const)
+        : unidad === "combos"
+          ? (["listing.combo", "listing.combos"] as const)
+          : (["listing.pair", "listing.pairs"] as const)
+    return t(n === 1 ? uno : varios)
+  }
 
   // Contexto legible para el encabezado del PDF: la sección (de la ruta) + los
   // filtros activos, ej. "Hombre · Exóticas · Marca: Cabrera · En stock".
@@ -1174,6 +1185,9 @@ export function ProductsListing({
                         first: 24,
                         sortKey: "CREATED_AT",
                         reverse: true,
+                        // Y EL MISMO FILTRO, no solo el mismo orden: ver la
+                        // nota de `consulta` arriba.
+                        query: consulta,
                       })
                       setAllProducts((prev) => [...prev, ...next.products])
                       setPageInfo(next.pageInfo)

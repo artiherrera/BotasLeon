@@ -122,6 +122,40 @@ export function filterImagesByColor(
 }
 
 /**
+ * ¿QUEDA ALGUNA VARIANTE COMPRABLE QUE ENCAJE CON ESTO?
+ *
+ * A diferencia de `findVariantBySelection`, lo que NO se ha elegido todavía no
+ * descarta nada: una selección a medias pregunta por el conjunto de variantes
+ * que todavía podrían salir de ella.
+ *
+ * ES LO QUE DECIDE SI UN CHIP DE TALLA SE PUEDE TOCAR, y hacía falta porque con
+ * la coincidencia exacta un producto de DOS tallas era imposible de comprar.
+ * Un combo (bota + cinturón, ver /combos) pide "Talla de bota" y "Talla del
+ * cinturón": al abrir la ficha no hay ninguna elegida, así que el candidato
+ * {Talla de bota: 28} nunca coincidía con una variante completa, devolvía null,
+ * y el chip se pintaba DESHABILITADO Y TACHADO. Los dos selectores, enteros,
+ * en gris: quince fichas sin una sola talla que se pudiera tocar. Medido en el
+ * navegador el 2026-12-07, antes de arreglarlo.
+ *
+ * Para una selección COMPLETA esto da exactamente lo mismo que preguntar por la
+ * variante exacta y mirar su disponibilidad, así que las 113 fichas de bota y
+ * los cinturones no cambian de comportamiento.
+ */
+export function hayVarianteDisponible(
+  product: Product,
+  selection: Record<string, string>
+): boolean {
+  return product.variants.some(
+    (v) =>
+      v.availableForSale &&
+      v.selectedOptions.every((o) => {
+        const elegido = selection[o.name]
+        return elegido === undefined || elegido === o.value
+      })
+  )
+}
+
+/**
  * Para una selección de opciones, encuentra el variant exacto o null.
  */
 export function findVariantBySelection(

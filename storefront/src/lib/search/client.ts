@@ -201,8 +201,15 @@ const LOAD_MORE_QUERY = /* GraphQL */ `
     $after: String
     $sortKey: ProductSortKeys
     $reverse: Boolean
+    $query: String
   ) ${inContext()} {
-    products(first: $first, after: $after, sortKey: $sortKey, reverse: $reverse) {
+    products(
+      first: $first
+      after: $after
+      sortKey: $sortKey
+      reverse: $reverse
+      query: $query
+    ) {
       edges {
         node {
           id
@@ -370,12 +377,23 @@ export async function loadMoreProducts({
   first = 24,
   sortKey = "BEST_SELLING",
   reverse = false,
+  query,
 }: {
   after: string | null
   first?: number
   sortKey?: string
   /** CREATED_AT sin esto devuelve las botas MÁS VIEJAS primero. */
   reverse?: boolean
+  /**
+   * EL MISMO FILTRO QUE PIDIÓ EL SERVIDOR, o las páginas siguientes no
+   * empalman con la primera. /products excluye los combos
+   * (`-product_type:Combos`), así que si "Cargar más" preguntara sin filtro,
+   * a partir de la tarjeta 49 empezarían a salir los combos que la página
+   * acaba de dejar fuera. Sin valor, Shopify devuelve el catálogo entero,
+   * que es lo que hacía antes y sigue siendo lo correcto para quien no
+   * filtra.
+   */
+  query?: string
 }): Promise<{ products: Product[]; pageInfo: PageInfo }> {
   if (!DOMAIN || !TOKEN) {
     throw new Error("Faltan NEXT_PUBLIC_SHOPIFY env vars")
@@ -390,7 +408,7 @@ export async function loadMoreProducts({
     },
     body: JSON.stringify({
       query: LOAD_MORE_QUERY,
-      variables: { first, after, sortKey, reverse },
+      variables: { first, after, sortKey, reverse, query: query ?? null },
     }),
   })
 

@@ -7,6 +7,7 @@ import { GuiaMedidaCinto } from "./GuiaMedidaCinto"
 import { useT } from "@/lib/i18n/context"
 import { loadProductsByQuery, loadProductsByHandles } from "@/lib/search/client"
 import { PROMO_CINTO } from "@/lib/promocion"
+import { COMBO_PRODUCT_TYPE } from "@/lib/shopify/taxonomy"
 import { aPieza, tallasDe, lineaDe, nombreCorto, type Pieza } from "@/lib/combos"
 import { formatMoney } from "@/lib/utils"
 import type { Cart, Product } from "@/lib/shopify/types"
@@ -46,6 +47,16 @@ function colorDe(p: { color?: Product["color"] } | null | undefined): string | n
 const esCinto = (tipo: string | undefined) =>
   (tipo ?? "").toLowerCase().includes("cintur")
 
+/**
+ * UN COMBO YA TRAE SU CINTURÓN. No es un cinto —así que `esCinto` no lo ve—
+ * pero ofrecerle otro a mitad de precio a quien acaba de meter un combo al
+ * carrito es ofrecerle lo que ya compró. Cuenta como cinto para este bloque, y
+ * solo para este: el descuento de Shopify sigue aplicando si de verdad quiere
+ * un segundo, pero el sitio no se lo propone.
+ */
+const traeCinto = (tipo: string | undefined) =>
+  esCinto(tipo) || (tipo ?? "").trim() === COMBO_PRODUCT_TYPE
+
 export function SugerenciaCinto({ cart }: { cart: Cart | null }) {
   const t = useT()
   const { addItem, isPending } = useCart()
@@ -59,7 +70,7 @@ export function SugerenciaCinto({ cart }: { cart: Cart | null }) {
   const handlesBota = lineas
     .filter((l) => !esCinto(l.merchandise.product.productType))
     .map((l) => l.merchandise.product.handle)
-  const yaLlevaCinto = lineas.some((l) => esCinto(l.merchandise.product.productType))
+  const yaLlevaCinto = lineas.some((l) => traeCinto(l.merchandise.product.productType))
   const hayBotas = handlesBota.length > 0
   const llaveBotas = handlesBota.join(",")
 

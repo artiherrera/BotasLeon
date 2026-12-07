@@ -5,7 +5,7 @@ import { ProductsListing } from "@/components/ProductsListing"
 import { CategoryHeader } from "@/components/CategoryHeader"
 import { CatalogButton } from "@/components/CatalogButton"
 import { RecentlyViewed } from "@/components/RecentlyViewed"
-import { getProducts } from "@/lib/shopify"
+import { getProducts, COMBO_PRODUCT_TYPE } from "@/lib/shopify"
 import type { Product, PageInfo } from "@/lib/shopify/types"
 import { pageMetadata } from "@/lib/seo"
 
@@ -20,6 +20,25 @@ import { pageMetadata } from "@/lib/seo"
  * Las fotos de abajo del pliegue son lazy, así que el LCP no las espera.
  */
 export const revalidate = 60
+
+/**
+ * LOS COMBOS NO ENTRAN AQUÍ. Lo decidió el dueño el 2026-12-07, el mismo día
+ * que subió los quince: esta página se titula "Todas las botas" y un combo es
+ * una bota Y un cinturón. Y hay una razón práctica además de la honesta: el
+ * orden es "lo más nuevo primero", así que sin este filtro los quince combos
+ * ocupaban las quince primeras tarjetas del catálogo y enterraban las botas
+ * recién subidas, que son las que se anuncian.
+ *
+ * SIGUEN ENCONTRÁNDOSE: tienen su sección en /combos, su ficha propia, y la
+ * búsqueda del sitio no los filtra.
+ *
+ * LA NEGACIÓN LA RESUELVE SHOPIFY, no un filtro en JS, y por dos motivos: así
+ * las 48 tarjetas de la primera carga son 48 botas de verdad (filtrando aquí
+ * serían 33), y así "Cargar más" puede repetir la MISMA consulta —se le pasa a
+ * ProductsListing— en vez de ir trayendo combos que habría que descartar
+ * página por página. Comprobado contra la Storefront API el 2026-12-07.
+ */
+const SIN_COMBOS = `-product_type:${COMBO_PRODUCT_TYPE}`
 
 export default async function ProductsPage() {
   let products: Product[] = []
@@ -37,6 +56,7 @@ export default async function ProductsPage() {
       first: 48,
       sortKey: "CREATED_AT",
       reverse: true,
+      query: SIN_COMBOS,
     })
     products = res.products
     pageInfo = res.pageInfo
@@ -79,7 +99,11 @@ export default async function ProductsPage() {
             </div>
           ) : (
             <Suspense fallback={<div className="min-h-[400px]" />}>
-              <ProductsListing products={products} initialPageInfo={pageInfo} />
+              <ProductsListing
+                products={products}
+                initialPageInfo={pageInfo}
+                consulta={SIN_COMBOS}
+              />
             </Suspense>
           )}
         </div>

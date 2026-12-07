@@ -83,7 +83,7 @@ const nextConfig: NextConfig = {
   // enlace en vez de indexar dos direcciones.
   async redirects() {
     // EL IDIOMA DE LA VERSIÓN SIN PREFIJO LO PONE EL MERCADO. Una regla sin
-    // prefijo (/combos, /buen-fin) se resuelve ANTES que el proxy, así que el
+    // prefijo (/buen-fin) se resuelve ANTES que el proxy, así que el
     // idioma no se negocia: va escrito aquí. Estaba fijo en "es", y en la
     // tienda en dólares —donde el idioma por defecto es el inglés, ver
     // lib/i18n/config.ts— eso dejaba a un comprador de Texas en el catálogo
@@ -98,17 +98,19 @@ const nextConfig: NextConfig = {
         permanent: true,
       })),
       { source: "/buen-fin", destination: `/${inicial}/ofertas`, permanent: true },
-      // Y /combos → /products. La página se quitó el 2026-12-01 por encargo
-      // del dueño. La promoción que anunciaba —el cinto a mitad llevando
-      // botas— NO se fue: sigue dentro de cada ficha de bota, así que quien
-      // llegue por un enlace viejo tiene que acabar en las botas, no en un
-      // 404 ni en los cinturones. Permanente, como la de arriba.
-      ...["es", "en"].map((l) => ({
-        source: `/${l}/combos`,
-        destination: `/${l}/products`,
-        permanent: true,
-      })),
-      { source: "/combos", destination: `/${inicial}/products`, permanent: true },
+      // AQUÍ VIVIÓ /combos → /products, del 2026-12-01 al 2026-12-07. Se va
+      // porque /combos vuelve a ser una página de verdad —ahora con quince
+      // productos propios— y una regla de redirección la taparía: las reglas
+      // de next.config se resuelven ANTES que el router, así que la sección
+      // nueva nunca se habría llegado a pintar.
+      //
+      // DEUDA QUE NO SE PUEDE PAGAR DESDE AQUÍ: ese 308 era permanente y los
+      // navegadores lo cachean sin fecha de caducidad. Quien abrió /combos en
+      // esos seis días seguirá yendo a /products hasta que su navegador suelte
+      // la caché, y ninguna regla nueva lo despierta antes. El daño es chico
+      // —en esos días el sitio no enlazaba /combos desde ninguna página; solo
+      // podía llegarse por un anuncio o un correo viejo— y la alternativa,
+      // dejar el 308 vivo, sería no tener sección.
     ];
   },
   // Sin redirect /ninos → /nino: la sección Niños no existe (páginas sin
