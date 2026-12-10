@@ -77,7 +77,7 @@ export function ProductCard({
 }) {
   const t = useT()
   const { locale } = useLocale()
-  const { handle, title, vendor, featuredImage, priceRange } = product
+  const { handle, title, featuredImage, priceRange } = product
   const loc = useProductTranslation(handle)
   const displayTitle = loc?.title?.trim() || title
   const minPrice = priceRange.minVariantPrice
@@ -270,10 +270,12 @@ export function ProductCard({
       }
     >
       <div className="flex flex-1 flex-col px-1">
-        {/* El renglón de marca se pinta SIEMPRE, con un espacio duro cuando el
-            producto no la trae: si desaparece, esa tarjeta sube todo lo de
-            abajo y deja de cuadrar con sus vecinas. */}
-        <p className="eyebrow text-xs text-leather mb-1">{vendor || " "}</p>
+        {/* AQUÍ IBA EL RENGLÓN DE MARCA ("EL MALCREADO" sobre el nombre).
+            Se fue el 2026-12-10: el dueño dejó de enseñar las marcas.
+            Llevaba un espacio duro para que una tarjeta sin marca no subiera
+            todo lo de abajo y descuadrara la fila; quitarlo del todo NO
+            reabre ese problema, porque ahora falta en TODAS por igual y la
+            línea base de la fila se mantiene. */}
         {/* line-clamp-2: un nombre muy largo estiraba su tarjeta sola. */}
         <h3 className="nombre-producto text-text mb-1 line-clamp-2 group-hover:underline underline-offset-4">
           {displayTitle}

@@ -144,17 +144,12 @@ export const DICTIONARY: Record<string, Entry> = {
     en: "Tooled cowhide with brass buckle. Sizes in inches.",
   },
   "nav.cta.accessories": { es: "Ver todos los accesorios", en: "Shop all accessories" },
-  "nav.brands": { es: "Marcas", en: "Brands" },
   // La pestaña COMBOS. "Combo" se queda igual en inglés: así lo dice el
   // nombre de los quince productos en Shopify ("Combo Petatillo Café") y
   // traducirlo a "Bundle" dejaría el menú diciendo una palabra y la ficha
   // otra. La descripción es la que sale bajo el enlace en el cajón del
   // teléfono: el nombre solo no dice que vienen dos piezas.
   "nav.combos": { es: "Combos", en: "Combos" },
-  "nav.combos.desc": {
-    es: "Bota y cinturón de la misma piel",
-    en: "Boot and belt in the same leather",
-  },
   "nav.outlet": { es: "Outlet", en: "Outlet" },
   "nav.visit": { es: "Visítanos", en: "Visit Us" },
   "nav.byStyle": { es: "Por estilo", en: "By style" },
@@ -176,11 +171,6 @@ export const DICTIONARY: Record<string, Entry> = {
   // CTAs del menú
   "nav.cta.men": { es: "Ver todas las botas de hombre", en: "Shop all men's boots" },
   "nav.cta.women": { es: "Ver todas las botas de mujer", en: "Shop all women's boots" },
-  "nav.brands.all": { es: "Ver todas las marcas", en: "See all brands" },
-  "nav.brands.desc": {
-    es: "Casas de calzado de León que comercializamos",
-    en: "León bootmakers we carry",
-  },
   "nav.seeAll": { es: "Ver todo", en: "See all" },
   "nav.explore": { es: "Explorar", en: "Explore" },
 
@@ -337,7 +327,6 @@ export const DICTIONARY: Record<string, Entry> = {
   "filters.clearAll": { es: "Limpiar todo", en: "Clear all" },
   "filters.gender": { es: "Género", en: "Gender" },
   "filters.size": { es: "Talla", en: "Size" },
-  "filters.brand": { es: "Marca", en: "Brand" },
   "filters.style": { es: "Estilo", en: "Style" },
   "filters.color": { es: "Color", en: "Color" },
   "filters.material": { es: "Material", en: "Material" },
@@ -1142,13 +1131,11 @@ export const DICTIONARY: Record<string, Entry> = {
   },
 
   "pdp.acc.details": { es: "Detalles", en: "Details" },
-  "pdp.acc.workshop": { es: "El taller", en: "The workshop" },
   "pdp.acc.shipping": { es: "Envíos y cambios", en: "Shipping & exchanges" },
   "pdp.detailToe": { es: "Horma", en: "Toe shape" },
   "pdp.detailLeather": { es: "Piel", en: "Leather" },
   "pdp.detailStyle": { es: "Estilo", en: "Style" },
   "pdp.detailColor": { es: "Color", en: "Color" },
-  "pdp.seeAllFrom": { es: "Ver todas de {marca}", en: "See all from {marca}" },
 
   // ── Ficha: promesas bajo el botón de compra ──────────────────────────
   // Sustituyen a los cuatro íconos genéricos. Cada una se pinta solo si es

@@ -153,7 +153,8 @@ function SearchResults({ initialQuery }: { initialQuery: string }) {
                 {[
                   { label: "Hombre", href: "/hombre" },
                   { label: "Mujer", href: "/mujer" },
-                  { label: "Marcas", href: "/marcas" },
+                  // Era "Marcas"; esa página se fue el 2026-12-10.
+                  { label: "Accesorios", href: "/accesorios" },
                 ].map((item) => (
                   <Link
                     key={item.href}

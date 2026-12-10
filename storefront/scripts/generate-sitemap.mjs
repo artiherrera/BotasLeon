@@ -90,13 +90,13 @@ async function shopify(query, attempt = 1) {
   } catch (err) {
     // Timeout / error de red: reintenta hasta 3 veces. Si nunca conecta, NO
     // tumbamos el build — devolvemos null y el sitemap sale con las rutas
-    // estáticas (las URLs de productos/marcas se agregan cuando sí conecte).
+    // estáticas (las URLs de producto se agregan cuando sí conecte).
     console.warn(`[sitemap] fetch falló (intento ${attempt}): ${err?.message || err}`)
     if (attempt < 3) {
       await new Promise((r) => setTimeout(r, 1000 * attempt))
       return shopify(query, attempt + 1)
     }
-    console.warn("[sitemap] Shopify no respondió tras 3 intentos; continúo sin productos/marcas")
+    console.warn("[sitemap] Shopify no respondió tras 3 intentos; continúo sin productos")
     return null
   }
 }
@@ -110,26 +110,14 @@ async function getProductHandles() {
   return data?.products?.edges?.map((e) => e.node.handle) ?? []
 }
 
-async function getBrandHandles() {
-  const data = await shopify(`{
-    metaobjects(type: "brand", first: 50) {
-      edges {
-        node {
-          handle
-          fields { key value }
-        }
-      }
-    }
-  }`)
-  const nodes = data?.metaobjects?.edges?.map((e) => e.node) ?? []
-  // Solo brands con is_active != false
-  return nodes
-    .filter((n) => {
-      const active = n.fields.find((f) => f.key === "is_active")?.value
-      return active !== "false"
-    })
-    .map((n) => n.handle)
-}
+/*
+ * AQUÍ VIVÍA getBrandHandles(), que metía al sitemap una dirección por cada
+ * casa (/marcas/<casa>). Las marcas dejaron de enseñarse el 2026-12-10 y sus
+ * páginas ya no existen: anunciarle a Google diecisiete direcciones que
+ * contestan 308 es pedirle que rastree redirecciones. Las viejas siguen
+ * redirigiendo al catálogo (ver next.config), que es lo que recoge el tráfico
+ * que aún llegue de resultados antiguos.
+ */
 
 // Rutas estáticas indexables. NO incluir /search, /cuenta, /discount (son
 // noindex) ni /outlet (oculta/sin inventario): meter páginas noindex en el
@@ -140,7 +128,6 @@ const STATIC_ROUTES = [
   { path: "/hombre", priority: "0.9", changefreq: "daily" },
   { path: "/mujer", priority: "0.9", changefreq: "daily" },
   { path: "/accesorios", priority: "0.8", changefreq: "daily" },
-  { path: "/marcas", priority: "0.8", changefreq: "weekly" },
   // Landing propia de Josepha. Va aquí y no en SUBROUTES porque no es una
   // sub-ruta de catálogo: es una página con su propio diseño, pensada para
   // que se pueda mandar tal cual en un anuncio.
@@ -202,13 +189,10 @@ ${links}
 
 async function main() {
   const now = new Date().toISOString()
-  const [productHandles, brandHandles] = await Promise.all([
-    getProductHandles(),
-    getBrandHandles(),
-  ])
+  const productHandles = await getProductHandles()
 
   console.log(
-    `[sitemap] static=${STATIC_ROUTES.length} sub=${SUBROUTES.length} products=${productHandles.length} brands=${brandHandles.length}`
+    `[sitemap] static=${STATIC_ROUTES.length} sub=${SUBROUTES.length} products=${productHandles.length}`
   )
 
   const entries = [
@@ -220,9 +204,6 @@ async function main() {
     ),
     ...productHandles.flatMap((h) =>
       localizedEntries(`/products/${h}`, "0.8", "weekly", now)
-    ),
-    ...brandHandles.flatMap((h) =>
-      localizedEntries(`/marcas/${h}`, "0.7", "weekly", now)
     ),
   ]
 

@@ -320,7 +320,7 @@ function SearchResultCard({
   onSelect: () => void
 }) {
   const t = useT()
-  const { handle, title, vendor, featuredImage, priceRange } = product
+  const { handle, title, featuredImage, priceRange } = product
   const minPrice = priceRange.minVariantPrice
 
   return (
@@ -343,9 +343,6 @@ function SearchResultCard({
         ) : null}
       </div>
       <div className="min-w-0 flex-1">
-        {vendor && (
-          <p className="eyebrow text-text-muted mb-0.5 truncate">{vendor}</p>
-        )}
         <h4 className="nombre-producto text-sm text-text truncate">
           {title}
         </h4>

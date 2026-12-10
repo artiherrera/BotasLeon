@@ -105,7 +105,6 @@ const QUICK_LINKS: Array<{
   // Josepha PRIMERO y suelta, no escondida dentro de Mujer: en el teléfono
   // es la pestaña propia que en escritorio tiene en la barra.
   { label: "nav.josepha", href: "/josepha" },
-  { label: "nav.brands", href: "/marcas" },
   // Combos: vuelve el 2026-12-07, en el mismo renglón que ocupaba antes de
   // quitarse. Solo se pinta donde se venden —hoy la .mx— porque en el mercado
   // en dólares /combos contesta 404. Ver MegaMenu, que lo explica entero.

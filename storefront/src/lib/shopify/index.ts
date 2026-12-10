@@ -53,6 +53,17 @@ type Connection<T> = Edge<T> & { pageInfo: PageInfo }
 // abajo; los `function` se hoistean, así que referenciarlas aquí es válido.)
 export const getProductByHandle = cache(getProductByHandleImpl)
 export const getCollectionByHandle = cache(getCollectionByHandleImpl)
+/**
+ * NADIE LA LLAMA DESDE EL 2026-12-10, y se queda a propósito.
+ *
+ * Las marcas dejaron de enseñarse —se fueron el menú, /marcas, la fila de la
+ * portada, el renglón de la tarjeta y el acordeón del taller— pero los
+ * metaobjetos `brand` siguen vivos en Shopify, con sus logos y sus frases,
+ * porque el dueño los quiere para dentro. Esto es lo único que sabe leerlos:
+ * borrarlo obligaría a reescribirlo entero el día que se quieran enseñar otra
+ * vez, y tenerlo parado no cuesta nada (es `cache`, así que sin llamadas no
+ * hace ni una consulta).
+ */
 export const getBrands = cache(getBrandsImpl)
 
 // === Judge.me parsing ===

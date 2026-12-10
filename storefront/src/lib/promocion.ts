@@ -141,14 +141,21 @@ export const PROMO_PAR = {
    */
   activa: false,
   /**
-   * A dónde lleva el aviso. La marca El Malcreado son exactamente los tres
-   * botines de la promoción, así que sirve de página de la promo sin inventar
-   * una: quien llega por el negro ve ahí el café y el miel, que es lo que
-   * hace falta para armar el par.
+   * A dónde lleva el aviso.
+   *
+   * LLEVABA A /marcas/el-malcreado, y esa página ya no existe: las marcas
+   * dejaron de enseñarse el 2026-12-10. Servía porque la casa El Malcreado
+   * eran exactamente los botines de la promoción, así que hacía de página de
+   * la promo sin inventar una.
+   *
+   * Ahora apunta al catálogo, que es lo honesto mientras no haya una página
+   * que enseñe SOLO los pares de la promoción. QUIEN REVIVA ESTA PROMOCIÓN
+   * TIENE QUE DECIDIR EL DESTINO: el catálogo entero no ayuda a armar el par,
+   * que es justo para lo que servía el enlace.
    *
    * NO es "combos": un combo es llevar cosas distintas juntas —bota y cinto—,
    * y esto es el segundo par del mismo tipo a mitad. Lo corrigió el dueño el
    * 2026-09-24, después de que yo lo hubiera bautizado mal.
    */
-  href: "/marcas/el-malcreado",
+  href: "/products",
 } as const

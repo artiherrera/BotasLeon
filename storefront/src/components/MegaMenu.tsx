@@ -114,30 +114,19 @@ const MENU: MenuItem[] = [
     ctaHref: "/accesorios",
     ctaLabel: "nav.cta.accessories",
   },
-  {
-    label: "nav.brands",
-    href: "/marcas",
-    sections: [
-      {
-        title: "nav.brands",
-        links: [
-          {
-            label: "nav.brands.all",
-            href: "/marcas",
-            description: "nav.brands.desc",
-          },
-          // La única casa con página propia. Desde aquí se llega a ella y no
-          // a /marcas/josepha, que enseña las mismas tres botas con la
-          // plantilla de siempre.
-          {
-            label: "nav.josepha",
-            href: "/josepha",
-            description: "nav.josepha.desc",
-          },
-        ],
-      },
-    ],
-  },
+  /*
+   * AQUÍ ESTABA LA PESTAÑA MARCAS, con su desplegable. El dueño decidió el
+   * 2026-12-10 dejar de enseñar las marcas: dieciséis casas para ciento
+   * cuarenta y dos productos —siete de ellas con tres productos o menos— son
+   * nombres que el comprador de botas no conoce y que le parten el catálogo
+   * en trozos que no le dicen nada. Las marcas se quedan en Shopify, para
+   * dentro.
+   *
+   * JOSEPHA SÍ SE QUEDA, y no es una excepción incoherente: su pestaña
+   * —la de abajo— no lleva a una página de marca generada, lleva a /josepha,
+   * que es una landing hecha a mano. Deja de presentarse como "una de las
+   * casas" y pasa a ser una colección con nombre propio.
+   */
   // JOSEPHA, PESTAÑA PROPIA. Lo pidió el dueño el 2026-11-09 —"integra
   // Josepha en la navbar, con la landing que hicimos"— y eligió que además
   // de los dos enlaces de arriba tuviera su propio lugar en la barra. Cuesta

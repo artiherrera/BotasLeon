@@ -98,6 +98,24 @@ const nextConfig: NextConfig = {
         permanent: true,
       })),
       { source: "/buen-fin", destination: `/${inicial}/ofertas`, permanent: true },
+      /**
+       * LAS MARCAS DEJAN DE ENSEÑARSE (2026-12-10, encargo del dueño): ya no
+       * hay /marcas ni las dieciséis /marcas/<casa>. Eran diecisiete
+       * direcciones indexadas por Google y enlazadas desde el menú, la
+       * portada y cada ficha durante meses; dejarlas en 404 tiraría ese
+       * tráfico a la basura. Van al catálogo, que es lo que el visitante
+       * venía a ver. Permanente, como /buen-fin.
+       *
+       * El comodín cubre las dieciséis casas sin listarlas: el día que el
+       * dueño dé de alta una marca nueva en Shopify, su dirección tampoco
+       * existirá, y esta regla la atiende igual.
+       */
+      ...["es", "en"].flatMap((l) => [
+        { source: `/${l}/marcas`, destination: `/${l}/products`, permanent: true },
+        { source: `/${l}/marcas/:casa`, destination: `/${l}/products`, permanent: true },
+      ]),
+      { source: "/marcas", destination: `/${inicial}/products`, permanent: true },
+      { source: "/marcas/:casa", destination: `/${inicial}/products`, permanent: true },
       // AQUÍ VIVIÓ /combos → /products, del 2026-12-01 al 2026-12-07. Se va
       // porque /combos vuelve a ser una página de verdad —ahora con quince
       // productos propios— y una regla de redirección la taparía: las reglas

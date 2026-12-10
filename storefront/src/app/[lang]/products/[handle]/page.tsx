@@ -6,7 +6,6 @@ import { ProductGalleryConnected } from "@/components/ProductGalleryConnected"
 import { ProductOptions } from "@/components/ProductOptions"
 import { PDPVariantProvider } from "@/components/PDPVariantContext"
 import { PDPTrustBlock } from "@/components/PDPTrustBlock"
-import { PDPMarca } from "@/components/PDPMarca"
 import { PDPAcordeones } from "@/components/PDPAcordeones"
 import { PDPAtributos } from "@/components/PDPAtributos"
 import { PDPCalificacion } from "@/components/PDPCalificacion"
@@ -18,7 +17,7 @@ import { RelatedProducts } from "@/components/RelatedProducts"
 import { RecentlyViewed } from "@/components/RecentlyViewed"
 import { ProductJsonLd, BreadcrumbJsonLd } from "@/components/StructuredData"
 import { ProductViewedTracker } from "@/components/ProductViewedTracker"
-import { getProductByHandle, getProducts, getProductsByTag, getBrands } from "@/lib/shopify"
+import { getProductByHandle, getProducts, getProductsByTag } from "@/lib/shopify"
 import {
   LocalizedProductTitle,
   LocalizedPrice,
@@ -107,12 +106,6 @@ export default async function ProductPage({ params }: Props) {
 
   if (!product) notFound()
 
-  // Marca clickable: si el vendor tiene página de marca (metaobjeto "brand"
-  // con name === vendor), la etiqueta enlaza al listado de esa marca. Si no
-  // hay match, se muestra como texto (evita un link a 404). getBrands está
-  // cacheado y el PDP es estático → corre en build, sin costo en runtime.
-  const brands = await getBrands().catch(() => [])
-
   // LOS PRODUCTOS DE LAS PROMOCIONES, para enseñarlos dentro de la ficha en vez
   // de mandar al comprador a otra página (ver OpcionesCompra). Se piden por
   // etiqueta: quién entra y quién sale lo decide el dueño desde Shopify, sin
@@ -131,14 +124,6 @@ export default async function ProductPage({ params }: Props) {
       ? getProductsByTag(ETIQUETA_PROMO_CINTO).then((ps) => ps.map(aPieza))
       : Promise.resolve([]),
   ])
-  // Match insensible a mayúsculas/espacios: el `name` de la marca puede diferir
-  // del vendor solo en capitalización (ej. "FORAJIDAS" vs "Forajidas") y el chip
-  // debe salir igual. Shopify ya busca vendors sin distinguir mayúsculas.
-  const vendorKey = product.vendor?.trim().toLowerCase()
-  const brand = vendorKey
-    ? brands.find((b) => b.name.trim().toLowerCase() === vendorKey)
-    : undefined
-
   // Ni el acento ni la fuente propia de la marca se usan en la ficha: el
   // sistema visual tiene UN acento (el cuero) y dos fuentes, y catorce
   // identidades compitiendo dentro de la columna de compra era justo lo que
@@ -246,11 +231,8 @@ export default async function ProductPage({ params }: Props) {
                   escritorio esta cabecera no existe (lg:hidden) porque allá el
                   nombre y el precio ya se ven a la derecha de la foto. */}
               <div className="lg:hidden">
-                <PDPMarca
-                  vendor={product.vendor}
-                  brandHandle={brand?.handle}
-                  brandName={brand?.name}
-                />
+                {/* Sin la marca encima del nombre desde el 2026-12-10: ver
+                    ProductCard, que perdió el mismo renglón. */}
                 <LocalizedProductTitle
                   handle={product.handle}
                   fallback={product.title}
@@ -290,12 +272,6 @@ export default async function ProductPage({ params }: Props) {
               <div className="min-w-0 lg:sticky lg:top-[124px] lg:self-start">
                 {/* Nombre y precio: en móvil ya se leyeron arriba de la foto. */}
                 <div className="hidden lg:block">
-                <PDPMarca
-                  vendor={product.vendor}
-                  brandHandle={brand?.handle}
-                  brandName={brand?.name}
-                />
-
                 <LocalizedProductTitle
                   handle={product.handle}
                   fallback={product.title}
@@ -352,7 +328,7 @@ export default async function ProductPage({ params }: Props) {
                     acordeón "Detalles". */}
                 <PDPConstruccion product={product} />
 
-                <PDPAcordeones product={product} brand={brand ?? null} />
+                <PDPAcordeones product={product} />
 
                 <ProductReviewBlock product={product} />
               </div>

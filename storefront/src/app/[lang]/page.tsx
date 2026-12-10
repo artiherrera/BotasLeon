@@ -2,7 +2,6 @@ import { Header } from "@/components/Header"
 import { Footer } from "@/components/Footer"
 import { HeroPortada } from "@/components/HeroPortada"
 import { CategoryShowcase } from "@/components/CategoryShowcase"
-import { BrandGrid } from "@/components/BrandGrid"
 import { FAQAccordion } from "@/components/FAQAccordion"
 import { LoMasNuevo } from "@/components/LoMasNuevo"
 import { Cinturones } from "@/components/Cinturones"
@@ -58,20 +57,24 @@ export const revalidate = 60
  *       visitante YA vio botas (localStorage); para quien llega por primera
  *       vez no existe, así que no desplaza nada de lo de abajo.
  *   3. LoMasNuevo — cuatro botas reales en el segundo golpe de vista (×2: hombre, mujer)
- *   3b. BandaJosepha — el acceso directo a la colección Josepha, justo
- *       después de las novedades de mujer (son botines de mujer). Es la
- *       única franja de la portada con colores que no son los del sitio:
- *       lleva los de su propia página.
- *   4. BotasExoticas — ocho exóticas al azar, sin mirar el sexo
- *   5. Cinturones — los cintos como tarjetas (antes era un banner con una foto)
- *   6. CategoryShowcase — el trío Hombre / Mujer / Outlet
- *   7. BrandGrid — la frase de marca con los logos de los talleres
- *   8. HechoEnLeonStrip — la banda de datos (la única banda oscura de la página)
- *   9. HomeReviews — tres reseñas de cinco estrellas
- *  10. StoreVisitSection — la tienda física en León
- *  11. FAQAccordion
- *  12. BandaCatalogo — el catálogo PDF, "hasta el final"
- *  13. Footer
+ *   4. Combos — ocho de los quince, bota y cinturón en un solo producto. Van
+ *       aquí, por encima de Josepha, desde el 2026-12-07: es lo más nuevo y
+ *       de lo más caro del catálogo.
+ *   5. BandaJosepha — el acceso directo a la colección Josepha. Es la única
+ *       franja de la portada con colores que no son los del sitio: lleva los
+ *       de su propia página.
+ *   6. BotasExoticas — ocho exóticas al azar, sin mirar el sexo
+ *   7. Cinturones — los cintos como tarjetas (antes era un banner con una foto)
+ *   8. CategoryShowcase — el trío Hombre / Mujer / Outlet
+ *   9. HechoEnLeonStrip — la banda de datos (la única banda oscura de la página)
+ *  10. HomeReviews — tres reseñas de cinco estrellas
+ *  11. StoreVisitSection — la tienda física en León
+ *  12. FAQAccordion
+ *  13. BandaCatalogo — el catálogo PDF, "hasta el final"
+ *  14. Footer
+ *
+ * AQUÍ HUBO UN BrandGrid, la frase de marca con los logos de los talleres.
+ * Se fue el 2026-12-10 con el resto de las marcas.
  *
  * Las FAQ se quedan aquí porque el <FAQJsonLd> de abajo declara esas mismas
  * preguntas: si el acordeón se fuera del home, el JSON-LD tendría que irse con
@@ -170,8 +173,6 @@ export default async function HomePage() {
         <Cinturones />
 
         <CategoryShowcase />
-
-        <BrandGrid />
 
         <HechoEnLeonStrip />
 

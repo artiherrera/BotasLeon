@@ -8,7 +8,7 @@ import type { SeleccionItem } from "@/lib/seleccion/pdf"
 
 /**
  * Botones "PDF" / "PNG" — descargan la selección actual (resultado de la
- * búsqueda o de los filtros) con foto + nombre + marca + precio de cada bota.
+ * búsqueda o de los filtros) con foto + nombre + precio de cada bota.
  *
  * - PDF: documento de marca (multi-página). Bueno para imprimir / adjuntar.
  * - PNG: una sola imagen. Ideal para compartir por WhatsApp.
@@ -53,7 +53,9 @@ export function PrintSelectionButton({
 
         return {
           title,
-          brand: p.vendor || "",
+          // Sin marca desde el 2026-12-10: el documento impreso enseña lo
+          // mismo que la tarjeta de la que sale.
+          brand: "",
           imageUrl: p.featuredImage?.url ?? null,
           amount,
           currency,

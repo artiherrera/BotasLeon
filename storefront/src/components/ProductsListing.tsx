@@ -22,7 +22,6 @@ import { etiquetaTallaFiltro } from "@/lib/sizes"
  *
  * Filtros disponibles ahora (todos client-side a partir del fragment
  * PRODUCT_CARD_FRAGMENT que ya tenemos):
- *  - Marca (vendor)
  *  - Talla (de Product.options "Talla del calzado")
  *  - Estilo (Product.productType: Vaqueras, Clásicas, etc.)
  *  - Disponibilidad (en stock vs. todos)
@@ -89,7 +88,6 @@ const normalize = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
 
 type FilterState = {
-  vendors: Set<string>
   sizes: Set<string>
   types: Set<string>
   colors: Set<string>
@@ -100,7 +98,6 @@ type FilterState = {
 }
 
 type FacetKey =
-  | "vendors"
   | "sizes"
   | "types"
   | "colors"
@@ -155,8 +152,10 @@ type Chip = { key: FacetKey | "stock"; value: string; label: string }
 
 // Filtro (set) → nombre del parámetro en la URL. Así los filtros son
 // compartibles: /mujer?marca=cabrera&horma=cuadrado&color=negro
+// `marca` ya no está: el filtro por marca se fue el 2026-12-10. Un enlace
+// viejo con ?marca=cabrera se ignora sin romper nada, que es lo que hace
+// paramSet con cualquier parámetro que no conozca.
 const PARAM: Record<FacetKey, string> = {
-  vendors: "marca",
   sizes: "talla",
   types: "estilo",
   colors: "color",
@@ -305,7 +304,6 @@ export function ProductsListing({
       )
     }
     return {
-      vendors: paramSet(searchParams, "marca"),
       sizes: paramSet(searchParams, "talla"),
       types,
       colors: paramSet(searchParams, "color"),
@@ -366,7 +364,6 @@ export function ProductsListing({
   // === Facetas — qué opciones mostrar en sidebar ===
 
   const facets = useMemo(() => {
-    const vendors = new Set<string>()
     const sizes = new Set<string>()
     const types = new Set<string>()
     const generos = new Set<string>()
@@ -377,7 +374,6 @@ export function ProductsListing({
     const hormaMap = new Map<string, string>()
 
     for (const p of allProducts) {
-      if (p.vendor) vendors.add(p.vendor)
       for (const label of styleLabelsOf(p)) types.add(label)
       for (const g of generosDe(p)) generos.add(g)
       for (const v of tallasDe(p)) sizes.add(v)
@@ -402,7 +398,6 @@ export function ProductsListing({
       return na - nb
     }
     return {
-      vendors: Array.from(vendors).sort(),
       sizes: Array.from(sizes).sort(sortNumeric),
       types: Array.from(types).sort(),
       colors: Array.from(colorMap.entries())
@@ -431,8 +426,6 @@ export function ProductsListing({
   const filtered = useMemo(() => {
     return allProducts.filter((p) => {
       if (filters.onlyAvailable && !p.availableForSale) return false
-
-      if (filters.vendors.size > 0 && !filters.vendors.has(p.vendor)) return false
 
       // Sin el metacampo (los 5 cintos), un sexo marcado deja el producto
       // fuera: no se adivina de quién es.
@@ -534,7 +527,6 @@ export function ProductsListing({
   )
 
   const activeCount =
-    filters.vendors.size +
     filters.sizes.size +
     filters.types.size +
     filters.colors.size +
@@ -554,7 +546,7 @@ export function ProductsListing({
   const clearableCount = activeCount
 
   // Filtros activos, uno por chip, con la etiqueta ya resuelta. Los sets no
-  // guardan lo mismo: vendors y sizes traen el valor crudo, types la etiqueta
+  // guardan lo mismo: sizes trae el valor crudo, types la etiqueta
   // canónica ("Vaqueras") y colors/materials/hormas el HANDLE del metaobjeto,
   // que hay que cruzar contra las facetas para tener un nombre legible.
   const chips = useMemo<Chip[]>(() => {
@@ -563,7 +555,6 @@ export function ProductsListing({
     const out: Chip[] = []
     for (const v of filters.generos)
       out.push({ key: "generos", value: v, label: etiquetaGenero(v, t) })
-    for (const v of filters.vendors) out.push({ key: "vendors", value: v, label: v })
     for (const v of filters.sizes) out.push({ key: "sizes", value: v, label: v })
     // El estilo de la sub-ruta YA lleva chip: desde que la URL manda, quitarlo
     // funciona igual que cualquier otro filtro. Antes no se pintaba porque
@@ -610,7 +601,6 @@ export function ProductsListing({
 
     if (filters.generos.size)
       parts.push([...filters.generos].map((g) => etiquetaGenero(g, t)).join(", "))
-    if (filters.vendors.size) parts.push(`${en ? "Brand" : "Marca"}: ${[...filters.vendors].join(", ")}`)
     if (filters.types.size) parts.push([...filters.types].map((tp) => facetLabel(tp, locale)).join(", "))
     if (filters.sizes.size) parts.push(`${en ? "Size" : "Talla"}: ${[...filters.sizes].join(", ")}`)
     if (filters.colors.size) parts.push(labelsFrom(filters.colors, facets.colors).join(", "))
@@ -996,27 +986,6 @@ export function ProductsListing({
             </FilterSection>
           )}
 
-          {/* Marca */}
-          {facets.vendors.length > 0 && (
-            <FilterSection title={t("filters.brand")}>
-              <div className="space-y-2">
-                {facets.vendors.map((vendor) => (
-                  <label key={vendor} className="flex min-h-11 lg:min-h-0 items-center gap-2.5 cursor-pointer cuerpo">
-                    <input
-                      type="checkbox"
-                      checked={filters.vendors.has(vendor)}
-                      onChange={() => toggle("vendors", vendor)}
-                      className="h-4 w-4 shrink-0 border-border accent-leather"
-                    />
-                    <span className="flex-1">{vendor}</span>
-                    <span className="nota tabular-nums">
-                      {allProducts.filter((p) => p.vendor === vendor).length}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </FilterSection>
-          )}
 
           {/* Disponibilidad */}
           <FilterSection title={t("filters.availability")}>

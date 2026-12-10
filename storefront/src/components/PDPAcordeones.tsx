@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { useLocale } from "@/lib/i18n/context"
 import { facetLabel } from "@/lib/facets-i18n"
@@ -9,8 +8,7 @@ import { ENVIO_GRATIS_SIEMPRE } from "@/lib/shipping-policy"
 import { admiteCambioDeTalla, DIAS_AVISO_CAMBIO, DIAS_RETRACTO, HAY_REEMBOLSO } from "@/lib/exchange"
 import { SIN_ARANCELES_TMEC } from "@/lib/promesas"
 import { ProductDescriptionBody } from "./LocalizedProductContent"
-import type { Brand, Product } from "@/lib/shopify/types"
-import { logoNecesitaInvertirse } from "@/lib/logos-talleres"
+import type { Product } from "@/lib/shopify/types"
 
 /**
  * Los cuatro acordeones de la ficha: Descripción, Detalles, El taller y
@@ -26,13 +24,7 @@ import { logoNecesitaInvertirse } from "@/lib/logos-talleres"
  * Storefront API). Se pinta lo que sí hay —horma, piel, estilo, color y tipo—
  * y las filas que lleguen vacías simplemente no salen.
  */
-export function PDPAcordeones({
-  product,
-  brand,
-}: {
-  product: Product
-  brand?: Brand | null
-}) {
+export function PDPAcordeones({ product }: { product: Product }) {
   const { locale, t } = useLocale()
 
   // Horma, piel, estilo y color viven en metacampos de taxonomía de Shopify.
@@ -95,48 +87,12 @@ export function PDPAcordeones({
       {/* Sin metaobjeto de marca no hay nada que contar: dos vendors del
           catálogo (Armenta y Botas León) no lo tienen, y una fila vacía es
           peor que ninguna fila. */}
-      {brand && (
-        <Acordeon titulo={t("pdp.acc.workshop")}>
-          <div className="flex items-start gap-4">
-            {brand.logo && (
-              <span className="logos-talleres shrink-0">
-                {/* Seis de los catorce logos vienen sobre fondo negro o de
-                    color y el multiply de .logos-talleres los pintaría como un
-                    bloque oscuro. La lista está medida en lib/logos-talleres. */}
-                <Image
-                  src={brand.logo.url}
-                  alt={brand.logo.altText || brand.name}
-                  width={brand.logo.width || 80}
-                  height={brand.logo.height || 40}
-                  className={
-                    logoNecesitaInvertirse(brand.handle)
-                      ? "logo-invertido"
-                      : undefined
-                  }
-                />
-              </span>
-            )}
-            <div>
-              {/* La frase del taller solo está capturada en español en el
-                  metaobjeto de Shopify. En la ficha en inglés se calla en vez
-                  de soltar un párrafo en español en la página donde se compra;
-                  el logo y el enlace, que sí están traducidos, se quedan.
-                  Cuando el dueño traduzca el campo, se quita la condición. */}
-              {brand.tagline && locale === "es" && (
-                <p className="cuerpo medida-lectura text-text-muted">
-                  {brand.tagline}
-                </p>
-              )}
-              <Link
-                href={`/marcas/${brand.handle}`}
-                className="cuerpo mt-3 inline-block text-leather underline underline-offset-4 transition-colors duration-[180ms] hover:text-text"
-              >
-                {t("pdp.seeAllFrom").replace("{marca}", brand.name)}
-              </Link>
-            </div>
-          </div>
-        </Acordeon>
-      )}
+      {/* AQUÍ ESTABA EL ACORDEÓN "EL TALLER": logo de la casa, su frase y un
+          enlace a /marcas/<casa>. Se fue el 2026-12-10 con el resto de las
+          marcas, y su enlace apuntaba además a una página que ya no existe.
+          Lo que contaba del oficio no se pierde: sigue en la banda "Hecho en
+          León" de la portada y en /nosotros, que hablan del oficio sin
+          nombrar casas. */}
 
       <Acordeon titulo={t("pdp.acc.shipping")}>
         <ul className="cuerpo space-y-2 text-text-muted">
