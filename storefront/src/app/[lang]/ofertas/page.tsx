@@ -5,7 +5,8 @@ import { Footer } from "@/components/Footer"
 import { ProductsListing } from "@/components/ProductsListing"
 import { CategoryHeader } from "@/components/CategoryHeader"
 import { T } from "@/components/T"
-import { getProducts } from "@/lib/shopify"
+import { getProducts, getProductByHandle } from "@/lib/shopify"
+import { ProductCard } from "@/components/ProductCard"
 import { pageMetadata } from "@/lib/seo"
 import { isLocale } from "@/lib/i18n/config"
 import { DICTIONARY } from "@/lib/i18n/dictionary"
@@ -18,7 +19,11 @@ import {
   DIA_INICIO,
   DIA_FIN,
   RUTA_OFERTAS,
+  COMBO_DE_LA_SEMANA,
+  descuentoVisible,
+  ROJO_OFERTA,
 } from "@/lib/ofertas/config"
+import { cierreCampana } from "@/lib/ofertas/fechas"
 import { whatsappHref, genericWhatsappMessage } from "@/lib/whatsapp"
 
 /**
@@ -74,6 +79,51 @@ export default async function BuenFinPage({
   const maximo = antesala ? DESCUENTO_ANUNCIADO : descuentoMaximo()
   const evento = eventoActual()
 
+  /**
+   * ¿HAY REBAJA DE VERDAD EN ESTA PÁGINA?
+   *
+   * Campaña viva (ventana + mercado, lo dice `descuentoVisible()`) Y al menos
+   * un producto rebajado que se pueda comprar. Lo segundo no se deduce de lo
+   * primero: las fechas pueden estar puestas y Shopify no tener un solo
+   * descuento encendido — que es exactamente la situación del 2026-12-12,
+   * cuando se montó esto.
+   */
+  const hayRebaja = descuentoVisible() && conOferta.length > 0
+
+  /**
+   * EL COMBO DE LA SEMANA, A PRECIO NORMAL.
+   *
+   * No es una oferta y no sale de `descuentos.json`: es una pieza destacada
+   * que el dueño elige por semana (COMBO_DE_LA_SEMANA). Se le quita `oferta` a
+   * mano antes de pintarlo, y eso NO es una precaución de adorno: si el
+   * generador le encuentra un descuento vivo en Shopify —puede pasar, es un
+   * producto como cualquier otro—, la tarjeta sacaría insignia y tachado, y el
+   * encargo dice expresamente que va sin ninguna de las dos.
+   *
+   * SOLO SI HAY REBAJA DE VERDAD, que NO es lo mismo que "la campaña está
+   * configurada". Lo cacé en el preview: con las fechas puestas y el archivo
+   * de precios vacío, la página enseñaba "Combo de la semana" y una fecha de
+   * cierre encima de "Próximas ofertas el lunes" — anunciando el plazo de una
+   * rebaja que no tenía ni un producto. `hayRebaja` exige las dos cosas:
+   * campaña viva (ventana + mercado) y al menos una bota rebajada.
+   */
+  const combo =
+    COMBO_DE_LA_SEMANA && hayRebaja
+      ? await getProductByHandle(COMBO_DE_LA_SEMANA)
+          .then((pr) => (pr ? { ...pr, oferta: null } : null))
+          .catch(() => null)
+      : null
+
+  /**
+   * CUÁNDO SE ACABA, EN PALABRAS Y ARRIBA DE TODO.
+   *
+   * Sale de `SEMANA_FIN` y no de una cadena escrita a mano (ver
+   * lib/ofertas/fechas.ts), así que no puede anunciar el cierre de la campaña
+   * anterior. Sin rebaja no se pinta, por lo mismo que el combo: una fecha de
+   * caducidad sobre una página vacía le dice al cliente que llegó tarde.
+   */
+  const cierre = hayRebaja ? cierreCampana(locale) : null
+
   return (
     <>
       <Header />
@@ -101,6 +151,55 @@ export default async function BuenFinPage({
             }
             description=""
           />
+
+          {/* ── CUÁNDO SE ACABA ──────────────────────────────────────────
+              Lo pidió el dueño arriba de la página (2026-12-12). Es el dato
+              que el cliente no puede deducir de lo que ve: las tarjetas dicen
+              cuánto baja cada bota, esto dice hasta cuándo.
+
+              EN EL ROJO DE LA CAMPAÑA Y EN NEGRITA. Como descripción gris del
+              encabezado se leía como una aclaración; es una fecha de
+              caducidad, y es la razón para comprar esta semana y no la que
+              viene.
+
+              El margen negativo lo pega al título: `CategoryHeader` cierra con
+              mb-10 y sin esto la fecha quedaba flotando a 40px, más cerca de
+              la rejilla que del encabezado al que pertenece. */}
+          {cierre && (
+            <p
+              className="-mt-7 mb-10 text-[15px] font-bold uppercase leading-tight tracking-[0.04em]"
+              style={{ color: ROJO_OFERTA }}
+            >
+              <T
+                k="semana.termina"
+                vars={{
+                  dia: cierre.diaSemana,
+                  d: String(cierre.dia),
+                  mes: cierre.mes,
+                }}
+              />
+            </p>
+          )}
+
+          {/* ── EL COMBO DE LA SEMANA ────────────────────────────────────
+              Va ARRIBA de la rejilla, no al final: en un teléfono, debajo de
+              cuarenta tarjetas no lo ve nadie, y el encargo lo pide destacado.
+              Ocupa UNA columna de la misma rejilla que el catálogo —no una
+              tarjeta a lo ancho— para que se lea como un producto más de la
+              casa y no como un anuncio; el hueco a su derecha es lo que lo
+              destaca.
+
+              A PRECIO NORMAL y sin insignia: ver la nota de `combo` arriba. */}
+          {combo && (
+            <section className="mb-12">
+              <h2 className="eyebrow mb-3 text-xs text-text-muted">
+                <T k="semana.combo" />
+              </h2>
+              <div className="grid grid-cols-2 gap-x-3 md:grid-cols-4">
+                <ProductCard product={combo} singleImage />
+              </div>
+            </section>
+          )}
 
           {/* ── ANTESALA: el aviso, no una rejilla vacía ──────────────────
               Antes del 13 no hay un solo descuento en Shopify, así que no hay
@@ -139,8 +238,13 @@ export default async function BuenFinPage({
 
           {antesala ? null : conOferta.length === 0 ? (
             <div className="max-w-2xl border border-border bg-bg-alt p-10">
+              {/* "PRÓXIMAS OFERTAS EL LUNES", no "sin ofertas por ahora".
+                  Lo pidió el dueño (2026-12-12) y es mejor: la frase vieja
+                  cerraba la puerta, esta dice cuándo volver. Pasa a ser la
+                  cara de esta página en botasleon.com, donde la campaña no
+                  corre, y la del resto del año entre semanas. */}
               <p className="display-s text-text mb-2">
-                <T k="oferta.vacia" />
+                <T k="semana.proximas" />
               </p>
               <p className="cuerpo medida-lectura text-text-muted mb-6">
                 <T k="oferta.vaciaSub" />

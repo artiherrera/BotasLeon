@@ -1,9 +1,10 @@
 "use client"
 
 import { formatMoney, saleInfo } from "@/lib/utils"
-import { useT } from "@/lib/i18n/context"
+import { useLocale } from "@/lib/i18n/context"
 import { MESES_MSI, mensualidadMsi } from "@/lib/msi"
 import { ROJO_OFERTA } from "@/lib/ofertas/config"
+import { cierreCampana, frase } from "@/lib/ofertas/fechas"
 
 /**
  * PriceMSI — precio del producto: total + tachado de oferta + badge de
@@ -36,10 +37,21 @@ export function PriceMSI({
   ahorro?: number | null
   size?: "card" | "pdp"
 }) {
-  const t = useT()
+  const { locale, t } = useLocale()
   const sale = saleInfo(amount, compareAt)
   const isPdp = size === "pdp"
   const porMes = mensualidadMsi(amount, currency)
+  const cierre = cierreCampana(locale)
+  /**
+   * ¿ESTA REBAJA ES DE LA CAMPAÑA, O UN PRECIO DE COMPARACIÓN DE SIEMPRE?
+   *
+   * `sale.onSale` solo compara dos números y se enciende igual con un
+   * `compareAtPrice` cargado a mano en Shopify, que no caduca el domingo. Lo
+   * que marca la campaña es `ahorro`, que lo pega la capa de datos leyendo la
+   * simulación de carritos. Sin esa distinción, una bota con precio de lista
+   * viejo acabaría anunciando una fecha de caducidad que no es la suya.
+   */
+  const deCampana = sale.onSale && ahorro != null && ahorro > 0
 
   return (
     <div className={isPdp ? "leading-none" : ""}>
@@ -103,7 +115,7 @@ export function PriceMSI({
           tamaño de los meses sin intereses, compitiendo de tú a tú con un dato
           de financiación. "Ahorras $1,589.70" es el argumento, no una
           aclaración. */}
-      {sale.onSale && ahorro != null && ahorro > 0 && (
+      {deCampana && (
         <p
           className={`font-bold tabular-nums ${
             isPdp ? "mt-2.5 text-[1.0625rem]" : "mt-1.5 text-[0.9375rem]"
@@ -112,6 +124,25 @@ export function PriceMSI({
         >
           {t("oferta.ahorras")} {formatMoney(ahorro, currency)}
           {isPdp ? ` (${sale.discountPct}%)` : ""}
+        </p>
+      )}
+      {/* HASTA CUÁNDO VALE ESTE PRECIO.
+          *
+          * Lo pidió el dueño para la tarjeta y para la ficha (2026-12-12), y
+          * es lo único de la rebaja que el cliente no puede deducir de lo que
+          * ve: el tachado dice cuánto baja, esto dice hasta cuándo.
+          *
+          * EN GRIS DE NOTA, no en el rojo del ahorro. Son dos cosas distintas
+          * —una es el argumento, la otra la letra pequeña— y en una tarjeta de
+          * 171px de ancho dos renglones rojos seguidos se leen como un solo
+          * bloque de alarma. Va ANTES de los meses sin intereses porque
+          * pertenece al precio; la mensualidad es financiación.
+          *
+          * La fecha sale de SEMANA_FIN (ver lib/ofertas/fechas.ts), así que no
+          * puede quedarse anunciando el cierre de la campaña anterior. */}
+      {deCampana && cierre && (
+        <p className={isPdp ? "nota mt-2" : "nota mt-1"}>
+          {frase(t("oferta.hastaFecha"), cierre)}
         </p>
       )}
       {porMes !== null && (

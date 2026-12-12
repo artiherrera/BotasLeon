@@ -1001,6 +1001,62 @@ export const DICTIONARY: Record<string, Entry> = {
     en: "November {ini}\u2013{fin}",
   },
   "temporada.hasta": { es: "Hasta {pct}% menos", en: "Up to {pct}% off" },
+
+  /* ── OFERTAS DE LA SEMANA (13 al 20 de diciembre de 2026) ──────────────
+   *
+   * Campaña de la casa, no una fecha del calendario comercial, y pensada para
+   * repetirse. Por eso NINGUNA de estas cadenas lleva el mes ni el día de la
+   * semana escritos dentro: los pone `lib/ofertas/fechas.ts` leyendo
+   * `SEMANA_FIN` con Intl. Las entradas de la antesala de noviembre, dos
+   * bloques más arriba, llevan "de noviembre" cosido a la frase — que es
+   * justo lo que hay que dejar de hacer.
+   *
+   * El inglés está completo aunque hoy no se vea: la campaña es solo de
+   * México (CAMPANA_SOLO_MX) y en botasleon.com no se pinta nada de esto. El
+   * día que una semana sea de las dos tiendas, no hay que volver aquí.
+   */
+  "oferta.nombre.semana": { es: "Ofertas de la semana", en: "Weekly deals" },
+  // El lockup partido en dos, como el de Black Friday. El cintillo de la
+  // semana no lo usa —no es una franja de lockup y cronómetro, es un
+  // renglón—, pero `llavesLockup()` existe para todos los eventos y una llave
+  // que falte se imprime tal cual.
+  "temporada.lockup1.semana": { es: "Ofertas", en: "Weekly" },
+  "temporada.lockup2.semana": { es: "de la semana", en: "deals" },
+  // En minúscula a propósito: va en medio del renglón de la barra, detrás del
+  // nombre de la campaña, no al principio de una frase. `temporada.hasta` es
+  // la misma idea capitalizada, para donde sí empieza frase.
+  "semana.hasta": { es: "hasta {pct}% menos", en: "up to {pct}% off" },
+  // {dia} es el día de la semana ("domingo") y {d} el del mes (20); los dos
+  // salen de la fecha de cierre, así que no pueden desmentirla.
+  "semana.terminaCorto": { es: "termina el {dia} {d}", en: "ends {dia} {d}" },
+  "semana.termina": {
+    es: "Termina el {dia} {d} de {mes}",
+    en: "Ends {dia}, {mes} {d}",
+  },
+  /* SOLO EL PRIMER DÍA. Es una promesa de ENTREGA, la única del sitio que
+     depende del calendario y no de Shopify, y por eso se apaga sola al día
+     siguiente (lo decide el reloj del navegador, no el build). Del 14 en
+     adelante no se menciona la Navidad en ninguna parte: con menos días por
+     delante, la misma frase pasa de argumento a riesgo. */
+  "semana.navidad": {
+    es: "Pide hoy y llega antes de Navidad",
+    en: "Order today and it arrives before Christmas",
+  },
+  // El estado vacío de /ofertas durante la semana: ni una bota con descuento
+  // vivo. Dice cuándo volver, que es más de lo que decía "sin ofertas por
+  // ahora". OJO: el texto es fijo y la campaña de diciembre de 2026 arranca
+  // en DOMINGO; si la cadencia real no es semanal de lunes, hay que cambiarlo
+  // aquí.
+  "semana.proximas": { es: "Próximas ofertas el lunes", en: "Next deals on Monday" },
+  // El combo destacado va a PRECIO NORMAL: el rótulo dice que es el combo de
+  // la semana, no que esté rebajado. Ver COMBO_DE_LA_SEMANA en config.ts.
+  "semana.combo": { es: "Combo de la semana", en: "Combo of the week" },
+  // La fecha de caducidad en la tarjeta y en la ficha, en corto: ahí compite
+  // con el precio, el tachado, el ahorro y los meses sin intereses.
+  "oferta.hastaFecha": {
+    es: "Oferta hasta el {d} de {mesCorto}",
+    en: "Deal through {mesCorto} {d}",
+  },
   // Solo donde existen: el checkout en dólares no ofrece meses sin intereses,
   // que son de la banca mexicana. Lo decide HAY_MSI, por mercado.
   "temporada.msi": { es: "Meses sin intereses", en: "Interest-free months" },

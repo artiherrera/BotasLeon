@@ -7,6 +7,8 @@ import { PROMESAS_BARRA } from "@/lib/promesas"
 import { formatoCuentaRegresiva, restante, type Restante, PROMO_PAR } from "@/lib/promocion"
 import { cuentaTemporada } from "@/lib/temporada"
 import { CintilloTemporada } from "./CintilloTemporada"
+import { CintilloSemana } from "./CintilloSemana"
+import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
 import { fondoTemporada } from "@/lib/ofertas/temas"
 
 /**
@@ -56,7 +58,9 @@ export function BarraAvisos() {
     () => Math.floor(Date.now() / 1000),
     () => null
   )
-  const queda: Restante | null = ahora === null ? null : restante(ahora * 1000)
+  const ahoraMs = ahora === null ? null : ahora * 1000
+  const queda: Restante | null = ahoraMs === null ? null : restante(ahoraMs)
+  const maximoOferta = useDescuentoMaximo()
 
   // Cuando vence, la promoción desaparece sola. Es la mitad del trabajo de una
   // promoción con fecha: un sitio que sigue prometiendo un descuento terminado
@@ -67,7 +71,25 @@ export function BarraAvisos() {
   // barra, porque apilarle encima el segundo par y el 10% convierte el aviso
   // en una lista que nadie lee. Las otras promociones siguen anunciándose
   // donde deciden la venta: la tarjeta y la ficha.
-  const temporada = ahora === null ? null : cuentaTemporada(ahora * 1000)
+  const enCampana = ahoraMs === null ? null : cuentaTemporada(ahoraMs)
+
+  /**
+   * SIN UNA SOLA BOTA REBAJADA, LA CAMPAÑA NO SE ANUNCIA.
+   *
+   * Es el punto 6 del encargo de las ofertas de la semana, y aquí es donde
+   * tiene que vivir: no basta con que el cintillo devuelva null, porque esta
+   * barra también se pinta del color de la campaña y le quita los meses sin
+   * intereses a la lista de promesas. Con el máximo en cero quedaría una
+   * franja roja con tres promesas de envío dentro, que es peor que no tener
+   * campaña.
+   *
+   * SOLO PARA "semana". Las campañas con antesala —Black Friday— anuncian a
+   * propósito antes de tener nada que simular: ahí el cintillo enseña las
+   * fechas y el porcentaje prometido a mano, y apagarlo por tener el máximo en
+   * cero rompería la antesala.
+   */
+  const temporada =
+    enCampana && enCampana.evento === "semana" && maximoOferta <= 0 ? null : enCampana
 
   // EN MÓVIL, UNA PROMESA A LA VEZ. Debajo de `sm` las tres se escondían y
   // quedaba solo la promoción; cuando la promoción venció (15 sep), la barra
@@ -112,7 +134,18 @@ export function BarraAvisos() {
             que usaba la del 10% —el contraste más alto de la paleta— y lleva
             enlace, porque un aviso que no se puede tocar obliga a buscar.
             Para apagarlo: PROMO_PAR.activa = false en lib/promocion.ts. */}
-        {temporada && <CintilloTemporada cuenta={temporada} />}
+        {/* DOS CINTILLOS, UNA BARRA. La franja de Black Friday lleva lockup y
+            cronómetro; la de las ofertas de la semana es un renglón sin reloj,
+            porque el dueño la pidió sin cuenta regresiva. Ver
+            CintilloSemana.tsx, que explica por qué no es una bandera del
+            otro. */}
+        {temporada && ahoraMs !== null && (
+          temporada.evento === "semana" ? (
+            <CintilloSemana ahoraMs={ahoraMs} />
+          ) : (
+            <CintilloTemporada cuenta={temporada} />
+          )
+        )}
 
         {!temporada && PROMO_PAR.activa && (
           <p className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 bg-bg px-4 py-1.5 text-text">

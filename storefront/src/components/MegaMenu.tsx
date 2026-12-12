@@ -5,7 +5,7 @@ import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { useLocale } from "@/lib/i18n/context"
 import {
   RUTA_OFERTAS,
-  llaveVitrina,
+  llaveVitrinaMenu,
   hayVitrina,
   enAntesala,
   eventoAnunciado,
@@ -178,9 +178,11 @@ const MENU: MenuItem[] = [
    *
    * LO QUE SIGUE SIGUIENDO A LA FECHA SON EL NOMBRE Y EL COLOR:
    *
-   *   · El nombre lo da `llaveVitrina()`: "Black Friday", "Cyber Monday" o
-   *     "Ofertas" el resto del año. Así no se queda anunciando en enero algo
-   *     de noviembre.
+   *   · El nombre lo da `llaveVitrinaMenu()`: "Black Friday", "Cyber Monday"
+   *     u "Ofertas". Así no se queda anunciando en enero algo de noviembre.
+   *     Es la versión CORTA a propósito: una campaña puede llamarse "Ofertas
+   *     de la semana" sin que eso quepa en una pestaña de 82px — ver la nota
+   *     de NOMBRE_LARGO en ofertas/config.ts.
    *   · El BLOQUE ROJO solo sale con campaña viva. Fuera de campaña es una
    *     pestaña normal, con el mismo subrayado que las demás: un botón rojo
    *     permanente deja de significar "aquí pasa algo" a la semana, y el rojo
@@ -316,7 +318,7 @@ export function MegaMenu() {
               aria-expanded={openIdx === idx && !!item.sections}
               aria-haspopup={item.sections ? "true" : undefined}
             >
-              {t(item.ofertas ? llaveVitrina() : item.label)}
+              {t(item.ofertas ? llaveVitrinaMenu() : item.label)}
               {item.sections && (
                 <svg
                   width="12"

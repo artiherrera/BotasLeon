@@ -88,6 +88,61 @@ export const REBAJA_INICIO = BLACK_FRIDAY_INICIO
 export const REBAJA_FIN = CYBER_MONDAY_FIN
 
 /**
+ * OFERTAS DE LA SEMANA — del domingo 13 al domingo 20 de diciembre de 2026.
+ *
+ * La pidió el dueño el 2026-12-12. Es la primera campaña de este motor que NO
+ * es una fecha del calendario comercial: no se llama como un evento de nadie,
+ * se llama por lo que es, y la idea es que se repita. Para montar la semana
+ * siguiente se cambian estas dos fechas y el handle del combo, y nada más.
+ *
+ * OJO CON EL DÍA DE LA SEMANA: el 13 de diciembre de 2026 es DOMINGO, igual
+ * que el 20. La campaña va de domingo a domingo, ocho días. El cierre que se
+ * anuncia ("termina el domingo 20") sale de `SEMANA_FIN` con Intl, así que no
+ * puede desmentir a la fecha; lo que sí hay que revisar a mano es el "próximas
+ * ofertas el lunes" del estado vacío, que es texto fijo del diccionario.
+ *
+ * SIN HORA INVENTADA: el cierre es 23:59:59 en hora de México, como todo lo
+ * demás del sitio. Un cierre a la medianoche de cada visitante dejaría la
+ * rebaja viva dos horas más en Tijuana que en León.
+ */
+export const SEMANA_INICIO = "2026-12-13T00:00:00-06:00"
+export const SEMANA_FIN = "2026-12-20T23:59:59-06:00"
+
+/**
+ * EL COMBO DE LA SEMANA: un handle, a precio normal, con su rótulo.
+ *
+ * NO ES UNA OFERTA y por eso no vive en `descuentos.json`: es una pieza
+ * destacada. Se pinta sin insignia y sin tachado —ponerle etiqueta de
+ * descuento sería anunciar una rebaja que la caja no cobra—. En null, la
+ * sección no existe.
+ *
+ * Un handle por semana; para la siguiente se cambia esta línea.
+ */
+export const COMBO_DE_LA_SEMANA: string | null =
+  "combo-cuello-de-toro-shedron-horma-dubai"
+
+/**
+ * ¿LA CAMPAÑA ES SOLO DE MÉXICO?
+ *
+ * En true, `descuentoVisible()` devuelve false en el build de botasleon.com
+ * pase lo que pase: ni tachados, ni cintillo, ni pestaña en rojo, y /ofertas
+ * se queda en su estado vacío. Lo pidió el dueño para esta semana ("las
+ * ofertas son solo para México").
+ *
+ * HACE FALTA UNA BANDERA Y NO BASTA CON LOS DATOS. La regla de esta casa es
+ * que lo decidan los números medidos y no `isMX` —por eso `hayVitrina()` mira
+ * el máximo real—, y funciona cuando los descuentos de Shopify distinguen
+ * mercado. En noviembre de 2026 NO lo hacían: los automáticos que el dueño
+ * creó para México aplicaron igual en dólares y la .com acabó con 31 botas
+ * rebajadas. Si esta semana vuelve a pasar, sin esta bandera la .com se
+ * llenaría de ofertas que el dueño dijo que eran de aquí.
+ *
+ * En false vuelve el comportamiento de antes, que es el que debe tener una
+ * campaña de las dos tiendas (Black Friday, por ejemplo).
+ */
+export const CAMPANA_SOLO_MX = true
+
+/**
  * LA VENTANA DE FECHAS.
  *
  * NO ES UNA GARANTÍA AUTOMÁTICA, Y AQUÍ SE DIJO QUE LO ERA. La versión
@@ -118,8 +173,8 @@ export const REBAJA_FIN = CYBER_MONDAY_FIN
  * que terminara a la medianoche de cada quien seguiría viva dos horas más en
  * Tijuana que en León.
  */
-export const INICIO_DESCUENTO: string | null = REBAJA_INICIO
-export const FIN_DESCUENTO: string | null = REBAJA_FIN
+export const INICIO_DESCUENTO: string | null = SEMANA_INICIO
+export const FIN_DESCUENTO: string | null = SEMANA_FIN
 
 /**
  * EL PORCENTAJE QUE SE ANUNCIA ANTES DE QUE EMPIECE una campaña, escrito a
@@ -164,6 +219,9 @@ export const DIA_FIN = diaDe(FIN_DESCUENTO)
  */
 export function descuentoVisible(ahoraMs: number = Date.now()): boolean {
   if (!MOSTRAR_DESCUENTO_EN_SITIO) return false
+  // La campaña de esta semana es mexicana por encargo del dueño. Ver
+  // CAMPANA_SOLO_MX, que explica por qué esto no puede dejarse a los datos.
+  if (CAMPANA_SOLO_MX && !isMX) return false
   if (INICIO_MS !== null && ahoraMs < INICIO_MS) return false
   if (FIN_MS !== null && ahoraMs > FIN_MS) return false
   return true
@@ -179,7 +237,7 @@ export function descuentoVisible(ahoraMs: number = Date.now()): boolean {
  * banca de aquí) y por eso llevaba `soloMx`. Esa bandera se queda en la tabla
  * porque la siguiente campaña mexicana la volverá a necesitar.
  */
-export type Evento = "blackfriday" | "cibermonday" | "ofertas"
+export type Evento = "blackfriday" | "cibermonday" | "semana" | "ofertas"
 
 /**
  * UNA REBAJA, DOS NOMBRES. Las dos filas no son dos promociones: son el mismo
@@ -200,6 +258,18 @@ const TEMPORADAS: { clave: Evento; inicio: number; fin: number; soloMx: boolean 
     inicio: Date.parse(CYBER_MONDAY_INICIO),
     fin: Date.parse(CYBER_MONDAY_FIN),
     soloMx: false,
+  },
+  /**
+   * OFERTAS DE LA SEMANA, solo México. `soloMx` deja de ser la bandera que se
+   * guardaba "para la siguiente campaña mexicana" y vuelve a usarse: en el
+   * build de la .com `eventoActual()` nunca devuelve "semana", así que allá no
+   * hay cintillo ni cuenta ni nombre de campaña.
+   */
+  {
+    clave: "semana",
+    inicio: Date.parse(SEMANA_INICIO),
+    fin: Date.parse(SEMANA_FIN),
+    soloMx: true,
   },
 ]
 
@@ -314,6 +384,25 @@ const INICIO_ULTIMO_DIA =
  * reloj. Fuera de la ventana de descuentos devuelve false, así que nunca
  * anuncia el último día de una rebaja que ya terminó.
  */
+/**
+ * ¿Hoy es el PRIMER día de la rebaja?
+ *
+ * Lo pide la promesa de entrega del cintillo ("Pide hoy y llega antes de
+ * Navidad"), que el dueño quiso solo el día de arranque. Es el único mensaje
+ * del sitio que depende del calendario y no de lo que cobra Shopify, así que
+ * se apaga por su cuenta: lo calcula el navegador, y a las 00:00 del día 14
+ * en hora de México deja de ser verdad y desaparece sin desplegar nada.
+ *
+ * Se mide como las VEINTICUATRO HORAS desde el arranque, no comparando
+ * nombres de día: el inicio ya trae su desplazamiento (−06:00), así que la
+ * cuenta es exacta y no pasa por la zona horaria de quien mira.
+ */
+export function esPrimerDia(ahoraMs: number = Date.now()): boolean {
+  if (!descuentoVisible(ahoraMs)) return false
+  if (INICIO_MS === null) return false
+  return ahoraMs < INICIO_MS + 24 * 60 * 60 * 1000
+}
+
 export function esUltimoDia(ahoraMs: number = Date.now()): boolean {
   if (!descuentoVisible(ahoraMs)) return false
   return INICIO_ULTIMO_DIA !== null && ahoraMs >= INICIO_ULTIMO_DIA

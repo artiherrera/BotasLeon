@@ -3,6 +3,8 @@ import {
   BLACK_FRIDAY_FIN,
   CYBER_MONDAY_INICIO,
   CYBER_MONDAY_FIN,
+  SEMANA_INICIO,
+  SEMANA_FIN,
   eventoActual,
   type Evento,
 } from "@/lib/ofertas/config"
@@ -52,6 +54,18 @@ const VENTANAS: Partial<Record<Evento, { inicio: number; fin: number }>> = {
   cibermonday: {
     inicio: Date.parse(CYBER_MONDAY_INICIO),
     fin: Date.parse(CYBER_MONDAY_FIN),
+  },
+  /**
+   * OFERTAS DE LA SEMANA. La fila hace falta aunque su cintillo NO lleve
+   * cronómetro: `cuentaTemporada()` es lo que le dice a la barra de avisos que
+   * hay campaña viva, y sin esta entrada la barra se quedaría en su tinta de
+   * siempre con la rebaja corriendo. El cintillo de la semana ignora los
+   * números de la cuenta y solo usa `evento` y `fase` — el dueño la pidió sin
+   * cuenta regresiva.
+   */
+  semana: {
+    inicio: Date.parse(SEMANA_INICIO),
+    fin: Date.parse(SEMANA_FIN),
   },
 }
 

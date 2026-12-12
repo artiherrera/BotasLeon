@@ -11,7 +11,7 @@ import { useLocale } from "@/lib/i18n/context"
 import { isMX } from "@/lib/market"
 import {
   RUTA_OFERTAS,
-  llaveVitrina,
+  llaveVitrinaMenu,
   hayVitrina,
   enAntesala,
   eventoAnunciado,
@@ -404,7 +404,7 @@ export function MobileNav() {
                     : undefined
                 }
               >
-                {t(link.ofertas ? llaveVitrina() : link.label)}
+                {t(link.ofertas ? llaveVitrinaMenu() : link.label)}
               </Link>
               )
             })}

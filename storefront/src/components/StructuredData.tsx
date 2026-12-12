@@ -1,7 +1,6 @@
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, absoluteUrl } from "@/lib/seo"
 import { getSameAsUrls } from "@/lib/social"
 import type { Product } from "@/lib/shopify/types"
-import { finDeTemporada } from "@/lib/ofertas/config"
 
 /**
  * Componentes que emiten JSON-LD Schema.org para rich snippets en Google.
@@ -128,33 +127,40 @@ export function ProductJsonLd({
           : undefined,
         aggregateRating,
         /**
-         * EL PRECIO QUE SE PUBLICA ES EL QUE VE EL CLIENTE.
+         * EL PRECIO QUE SE PUBLICA ES SIEMPRE EL DE LISTA.
          *
-         * La regla era al revés —datos estructurados siempre a precio de
-         * lista— y el dueño la cambió el 2026-11-10, con razón: Google compara
-         * el precio del JSON-LD con el que ve en la página y marca
-         * discrepancia cuando no coinciden. Con el descuento a la vista,
-         * publicar la lista era pedir ese aviso.
+         * ⚠️ ESTA REGLA SE HA DADO LA VUELTA DOS VECES. Que quede escrito, con
+         * el argumento de cada lado, porque el siguiente que la toque va a
+         * tener que elegir otra vez:
          *
-         * `priceValidUntil` dice hasta cuándo vale ese precio —el último día
-         * de la temporada vigente—, que es justo lo que evita que Google
-         * marque otra discrepancia cuando el precio vuelva a subir al
-         * terminar la campaña.
+         *   · Hasta el 2026-11-10 se publicaba la LISTA. El dueño lo cambió al
+         *     precio con descuento, con razón: Google compara el precio del
+         *     JSON-LD con el de la página y marca discrepancia si no
+         *     coinciden. Con el tachado a la vista, publicar la lista era
+         *     pedir ese aviso. Se añadió `priceValidUntil` para que Google
+         *     supiera hasta cuándo valía.
+         *   · El 2026-12-12, con las ofertas de la semana, el dueño pidió
+         *     volver a la LISTA ("JSON-LD, sitemap y feeds siguen con el
+         *     precio de lista"), y es lo que está puesto aquí.
          *
-         * Con el interruptor apagado, `product.oferta` llega null y aquí se
-         * publica el precio de lista, como antes, sin fecha de caducidad: un
-         * precio de lista no caduca.
+         * LO QUE CUESTA, DICHO SIN ADORNOS: Google Search Console puede volver
+         * a marcar discrepancia de precio en los productos rebajados mientras
+         * dure una campaña, porque el dato dirá $5,299 y la página $3,709.30.
+         * Lo que se gana a cambio es que el dato NUNCA puede quedarse
+         * anunciando un precio rebajado que ya expiró — y eso aquí no es
+         * teórico: Amplify no regenera entre despliegues, así que un
+         * `priceValidUntil` vencido sobrevive al cierre de la campaña igual
+         * que los tachados (ver la nota de la ventana en ofertas/config.ts).
+         *
+         * EL SITEMAP NO LLEVA PRECIOS (comprobado: `generate-sitemap.mjs` no
+         * menciona ninguno) y el catálogo de Meta/Google lo sirve Shopify, no
+         * este repo: los dos cumplen el encargo sin tocar nada.
          */
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: product.priceRange.minVariantPrice.currencyCode,
-          lowPrice: product.oferta
-            ? String(product.oferta.paga)
-            : product.priceRange.minVariantPrice.amount,
-          highPrice: product.oferta
-            ? String(product.oferta.paga)
-            : product.priceRange.maxVariantPrice.amount,
-          priceValidUntil: product.oferta ? (finDeTemporada() ?? undefined) : undefined,
+          lowPrice: product.priceRange.minVariantPrice.amount,
+          highPrice: product.priceRange.maxVariantPrice.amount,
           offerCount: product.variants?.length ?? 1,
           availability: product.availableForSale
             ? "https://schema.org/InStock"

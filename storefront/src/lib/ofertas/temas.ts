@@ -46,6 +46,24 @@ import type { Evento } from "@/lib/ofertas/config"
 export const TEMAS: Record<Evento, { fondo: string; acento: string; cifra: string }> = {
   blackfriday: { fondo: "#000000", acento: "#C9A227", cifra: "#000000" },
   cibermonday: { fondo: "#000000", acento: "#C9A227", cifra: "#000000" },
+  /**
+   * OFERTAS DE LA SEMANA: EL ROJO DE LA OFERTA, y no el negro con latón.
+   *
+   * El negro y el latón son el traje de Black Friday —ahí el negro ES la
+   * campaña—. Esta no es una fecha del calendario de nadie: es la rebaja de la
+   * casa, y repintarla de negro la disfrazaría de Black Friday en diciembre.
+   *
+   * Hay además una razón de coherencia que pesa más que el gusto: `PriceMSI`
+   * pinta el precio rebajado y el renglón de "Ahorras" en ROJO_OFERTA, y eso
+   * está escrito en el componente, no en esta tabla. En noviembre eso dejó las
+   * tarjetas con el precio en rojo y la insignia en negro. Con el rojo aquí,
+   * la barra de arriba, la insignia de cada foto, la pestaña del menú y el
+   * precio de la tarjeta son el mismo rojo: una campaña, un color.
+   *
+   * El ACENTO es blanco y no el latón: #C9A227 sobre este rojo da 2.2:1 y no
+   * cumpliría ni como texto grande. El blanco da 5.89:1.
+   */
+  semana: { fondo: "#C8102E", acento: "#FFFFFF", cifra: "#C8102E" },
   // Fuera de campaña el cintillo no se pinta, pero el tipo exige la fila.
   ofertas: { fondo: "#191A19", acento: "#C9A227", cifra: "#191A19" },
 }

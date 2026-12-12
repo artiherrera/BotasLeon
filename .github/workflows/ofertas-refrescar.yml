@@ -7,11 +7,19 @@
 # siguiente despliegue — y los despliegues los disparan los cambios de
 # PRODUCTO, no los de descuento.
 #
-# LO QUE ESTO NO TIENE QUE GARANTIZAR. Que el sitio deje de enseñar un precio
-# rebajado al terminar la campaña NO depende de este workflow: de eso se
-# encarga la ventana dura de storefront/src/lib/ofertas/config.ts, que apaga
-# los tachados en menos de 60 segundos sin compilar nada (todas las páginas con
-# precio revalidan cada minuto). Esto solo refresca CUÁNTO descuenta cada bota.
+# ⚠️ AQUÍ ESTUVO ESCRITA UNA MENTIRA QUE COSTÓ 19 HORAS. Decía que cerrar una
+# campaña NO dependía de este workflow porque "la ventana dura apaga los
+# tachados en menos de 60 segundos sin compilar nada". Es falso: **Amplify no
+# regenera las páginas entre despliegues** aunque declaren `revalidate = 60`.
+# Al cerrar el Buen Fin, botasleon.mx siguió 19 horas anunciando descuentos que
+# Shopify ya tenía apagados.
+#
+# ESTE WORKFLOW ES, DE HECHO, LO ÚNICO QUE CIERRA UNA CAMPAÑA A TIEMPO. El
+# guardia en-campana.mjs lleva un margen de una hora DESPUÉS del cierre, así
+# que la primera ejecución horaria ya terminada la rebaja dispara el build que
+# devuelve el sitio a precio de lista. Comprobado con AHORA=2026-12-21T06:05Z
+# para las ofertas de la semana: refrescar = true. Si alguien quita ese margen,
+# vuelve el fallo de noviembre.
 #
 # Corre cada hora, pero solo dispara si estamos dentro de una campaña: el
 # script en-campana.mjs lee las fechas del propio código del sitio.
@@ -23,9 +31,16 @@ on:
     - cron: "0 * * * *"
     # Y a los cinco minutos del inicio y del fin de cada campaña, que es
     # cuando de verdad importa. 06:05 UTC = 00:05 en la Ciudad de México.
+    # (Las de noviembre de 2026 se quedan: no estorban y documentan la rebaja
+    # que estrenó este motor.)
     - cron: "5 6 13,18 11 *"
     - cron: "5 6 27 11 *"
     - cron: "5 6 1 12 *"
+    # OFERTAS DE LA SEMANA, del domingo 13 al domingo 20 de diciembre de 2026.
+    # El 13 abre la campaña; el 21 es el build de CIERRE —cae dentro del margen
+    # de una hora del guardia— y es el que devuelve el sitio a precio de lista.
+    - cron: "5 6 13 12 *"
+    - cron: "5 6 21 12 *"
   workflow_dispatch:
 
 jobs:

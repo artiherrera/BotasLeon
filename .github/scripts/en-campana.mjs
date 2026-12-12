@@ -45,15 +45,61 @@ const [bvIni, bvFin] = await fechas("ofertas/config.ts", [
  */
 const config = await readFile(new URL("ofertas/config.ts", RAIZ), "utf8")
 const encendido = /MOSTRAR_DESCUENTO_EN_SITIO\s*=\s*true/.test(config)
+/**
+ * TODAS las constantes de fecha del archivo, resueltas por nombre.
+ *
+ * Antes aquí había dos `if` a mano —BLACK_FRIDAY_INICIO y BLACK_FRIDAY_FIN— y
+ * cualquier otro nombre caía al `fallback`, que es ±Infinity. Eso no fallaba
+ * ruidosamente: hacía que `conDescuentosVivos` fuera true TODO EL AÑO y que
+ * este workflow disparara dos builds de Amplify cada hora para siempre. Lo
+ * descubrí al apuntar la ventana a SEMANA_INICIO (2026-12-12), que es
+ * exactamente el caso que no estaba cubierto.
+ *
+ * Ahora se leen todas las `export const NOMBRE = "…ISO…"` del archivo y
+ * también los alias de un nombre a otro (REBAJA_INICIO = BLACK_FRIDAY_INICIO),
+ * resueltos en cadena.
+ */
+const literales = new Map()
+for (const m of config.matchAll(/export const ([A-Z_][A-Z0-9_]*)\s*=\s*"([^"]+)"/g)) {
+  const t = Date.parse(m[2])
+  if (!Number.isNaN(t)) literales.set(m[1], t)
+}
+const alias = new Map()
+for (const m of config.matchAll(/export const ([A-Z_][A-Z0-9_]*)\s*=\s*([A-Z_][A-Z0-9_]*)/g)) {
+  alias.set(m[1], m[2])
+}
+const resuelve = (nombre) => {
+  let n = nombre
+  for (let i = 0; i < 8; i++) {
+    if (literales.has(n)) return literales.get(n)
+    if (!alias.has(n)) return null
+    n = alias.get(n)
+  }
+  return null
+}
+
+/**
+ * SE REVIENTA SI NO SABE RESOLVER UN NOMBRE, a propósito.
+ *
+ * La alternativa —caer al fallback— es la que dejaba el workflow disparando
+ * builds los 365 días sin que nadie se enterara. Un job rojo en Actions se ve;
+ * un build de más cada hora, no.
+ */
 const leeLimite = (nombre, fallback) => {
   const m = config.match(new RegExp(`${nombre}:\\s*string\\s*\\|\\s*null\\s*=\\s*([^\n]+)`))
   if (!m) return fallback
   const v = m[1].trim().replace(/[;,]$/, "")
   if (v === "null") return fallback
-  if (v === "BLACK_FRIDAY_INICIO") return bvIni
-  if (v === "BLACK_FRIDAY_FIN") return bvFin
-  const lit = v.match(/"([^"]+)"/)
-  return lit ? Date.parse(lit[1]) : fallback
+  const lit = v.match(/^"([^"]+)"/)
+  if (lit) return Date.parse(lit[1])
+  const porNombre = resuelve(v)
+  if (porNombre === null) {
+    throw new Error(
+      `No sé resolver ${nombre} = ${v} en ofertas/config.ts. ` +
+        `Si es una constante nueva, declárala como export const ${v} = "…fecha ISO…".`
+    )
+  }
+  return porNombre
 }
 
 /**
