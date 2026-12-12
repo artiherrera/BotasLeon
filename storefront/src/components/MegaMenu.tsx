@@ -24,10 +24,17 @@ import { useHayCombos } from "@/lib/catalogo/contexto"
  *
  * Hasta 1150px el nav se oculta y manda MobileNav. El número está medido, no
  * elegido: con Instrument Sans Medium a 13px y tracking .08em las OCHO
- * etiquetas en mayúsculas miden 728px en español, que es el caso peor, con el
+ * etiquetas en mayúsculas miden 728px en español, que era el caso peor, con el
  * padding px-2 y los chevrones. La cuenta entera —logo, gaps y grupo derecho,
  * y por qué el buscador escrito espera hasta 1340— está en Header.tsx, y hay
  * que rehacerla si se añade otro ítem.
+ *
+ * HOY SON SIETE Y SIEMPRE LAS MISMAS SIETE: Hombre, Mujer, Accesorios,
+ * Josepha, Combos, Ofertas y Visítanos. Las ocho de la cuenta de arriba
+ * incluían Marcas, que se fue el 2026-12-10, y la de temporada, que se
+ * escondía sola; Ofertas ocupa ese hueco desde el 2026-12-12 y en campaña
+ * crece a "Cyber Monday" —la etiqueta más larga que se midió—, así que la
+ * holgura de esa cuenta sigue cubriendo el caso peor.
  *
  * El padding se queda en px-2 y no px-3: con px-3 la fila pedía 1225 y a 1280
  * solo hay 1200.
@@ -45,8 +52,11 @@ type Section = {
 
 type MenuItem = {
   label: string
-  /** Se pinta en el rojo de la temporada y el nombre lo decide la fecha. */
-  temporada?: boolean
+  /**
+   * LA PESTAÑA DE OFERTAS. Está siempre; el nombre y el color los pone la
+   * fecha. Ver su entrada en MENU, que lo explica entero.
+   */
+  ofertas?: boolean
   /** Solo se pinta si ESTE mercado vende combos. Ver useHayCombos(). */
   combos?: boolean
   href: string
@@ -155,25 +165,38 @@ const MENU: MenuItem[] = [
     combos: true,
   },
   /**
-   * LA PESTAÑA DE TEMPORADA, EN ROJO, EN EL SITIO QUE OCUPABA OUTLET.
+   * OFERTAS, PESTAÑA FIJA. La pidió el dueño el 2026-12-12: "pon una pestaña
+   * en la web que diga ofertas".
    *
-   * El dueño la pidió para el Buen Fin (2026-11-10): "en la nav bar quita
-   * outlet y ponlo como Buen Fin, incluye el color rojo que ya usamos". Y
-   * Outlet no se echa de menos: filtra por precio de comparación, que está
-   * vacío en los 110 productos, así que llevaba meses enseñando "sin ofertas
-   * por ahora". La página sigue existiendo; lo que se fue es el enlace que no
-   * llevaba a nada —y por eso, al desmontar la campaña, NO se devolvió—.
+   * NACIÓ ESCONDIÉNDOSE. Era la pestaña de temporada —la estrenó el Buen Fin
+   * el 2026-11-10, en el sitio que ocupaba Outlet— y solo se pintaba con una
+   * campaña viva (`hayVitrina()`). Fuera de campaña el menú tenía un hueco
+   * menos y ninguna promesa muerta, que era el criterio. Ahora el criterio es
+   * el del dueño: la puerta de las ofertas está siempre, como en cualquier
+   * tienda, y el cliente que la busca sabe dónde mirar sin que se la tengan
+   * que anunciar.
    *
-   * HOY NO SE PINTA: hayVitrina() es false con el interruptor de ofertas
-   * apagado, así que el menú tiene un hueco menos y ninguna promesa muerta.
-   * Vuelve sola en cuanto se encienda una campaña, con el nombre que le ponga
-   * llaveVitrina() —"Black Friday", "Cyber Monday" u "Ofertas"—, para que no
-   * se quede anunciando en enero algo de noviembre.
+   * LO QUE SIGUE SIGUIENDO A LA FECHA SON EL NOMBRE Y EL COLOR:
+   *
+   *   · El nombre lo da `llaveVitrina()`: "Black Friday", "Cyber Monday" o
+   *     "Ofertas" el resto del año. Así no se queda anunciando en enero algo
+   *     de noviembre.
+   *   · El BLOQUE ROJO solo sale con campaña viva. Fuera de campaña es una
+   *     pestaña normal, con el mismo subrayado que las demás: un botón rojo
+   *     permanente deja de significar "aquí pasa algo" a la semana, y el rojo
+   *     es de la temporada, no del sitio (ver ROJO_OFERTA).
+   *
+   * LO QUE EL CÓDIGO NO PUEDE ARREGLAR: la página contesta "Sin ofertas por
+   * ahora" mientras Shopify no tenga un descuento automático vivo. Medido
+   * contra la tienda el 2026-12-12, no había NINGUNO —los nueve de noviembre
+   * caducaron el día 1 y el del cinto el 20 de octubre—, así que la pestaña
+   * está y no enseña nada. Lo que la llena es encender un descuento en
+   * Shopify Y DESPLEGAR, en ese orden y las dos cosas.
    */
   {
-    label: "nav.outlet",
+    label: "oferta.nombre.ofertas",
     href: RUTA_OFERTAS,
-    temporada: true,
+    ofertas: true,
   },
   {
     label: "nav.visit",
@@ -215,6 +238,10 @@ export function MegaMenu() {
     return () => window.removeEventListener("keydown", handler)
   }, [openIdx])
 
+  /** ¿Hay campaña viva? Es lo único que decide el ROJO de Ofertas, ya no si
+   *  la pestaña existe. */
+  const enTemporada = hayVitrina(maximoOferta)
+
   /**
    * LAS PESTAÑAS QUE DE VERDAD SE PINTAN, calculadas UNA vez.
    *
@@ -222,13 +249,13 @@ export function MegaMenu() {
    * dos listas distintas con el mismo índice. Mientras las pestañas
    * escondibles fueran las últimas no se notaba —ninguna de las que abren
    * panel va después—, pero era una trampa esperando a que alguien metiera una
-   * pestaña con desplegable al final. Con los combos ya son dos las que se
-   * esconden, así que se arregla ahora: una lista, un índice.
+   * pestaña con desplegable al final. Se arregló con los combos y se queda
+   * así: una lista, un índice.
+   *
+   * Hoy solo se esconden los COMBOS. Ofertas se quedaba fuera cuando no había
+   * campaña y desde el 2026-12-12 está siempre.
    */
-  const visibles = MENU.filter(
-    (item) =>
-      (!item.temporada || hayVitrina(maximoOferta)) && (!item.combos || conCombos)
-  )
+  const visibles = MENU.filter((item) => !item.combos || conCombos)
 
   const activeItem = openIdx !== null ? visibles[openIdx] : null
   const showPanel = activeItem?.sections && activeItem.sections.length > 0
@@ -239,7 +266,11 @@ export function MegaMenu() {
         className="hidden min-[1150px]:flex items-center"
         onMouseLeave={scheduleClose}
       >
-        {visibles.map((item, idx) => (
+        {visibles.map((item, idx) => {
+          // El bloque rojo es de la CAMPAÑA, no de la pestaña: sin campaña
+          // viva, Ofertas se pinta como cualquier otra.
+          const destacada = !!item.ofertas && enTemporada
+          return (
           <div
             key={item.label}
             onMouseEnter={() => open(idx)}
@@ -248,9 +279,9 @@ export function MegaMenu() {
             <Link
               href={item.href}
               onClick={() => setOpenIdx(null)}
-              /* LA PESTAÑA DE TEMPORADA ES UN BOTÓN, no un rótulo en rojo.
+              /* EN CAMPAÑA, OFERTAS ES UN BOTÓN, no un rótulo en rojo.
                  Lo corrigió el dueño: "que ese botón solo sea rojo y letras
-                 blancas". Con razón — en una fila de ocho rótulos en tinta,
+                 blancas". Con razón — en una fila de siete rótulos en tinta,
                  uno en rojo se lee como un enlace distinto; un bloque sólido
                  se lee como la puerta a la que hay que entrar.
 
@@ -262,7 +293,7 @@ export function MegaMenu() {
 
                  El blanco sobre este rojo da 5.89:1. */
               className={`nav-label relative flex items-center gap-1 whitespace-nowrap ${
-                item.temporada
+                destacada
                   ? "text-bg px-3 py-1.5 font-bold transition-[filter] duration-[180ms] hover:brightness-95"
                   : `px-2 py-2 text-text after:pointer-events-none after:absolute after:inset-x-2 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-text after:transition-transform after:duration-[180ms] hover:after:scale-x-100 ${
                       openIdx === idx ? "after:scale-x-100" : ""
@@ -274,7 +305,7 @@ export function MegaMenu() {
                 // campaña la pestaña roja se leía como de otra tienda. En
                 // antesala manda el evento ANUNCIADO: la campaña todavía no
                 // empieza, pero la pestaña ya la nombra.
-                item.temporada
+                destacada
                   ? {
                       backgroundColor: fondoTemporada(
                         enAntesala() ? eventoAnunciado() : eventoActual()
@@ -285,7 +316,7 @@ export function MegaMenu() {
               aria-expanded={openIdx === idx && !!item.sections}
               aria-haspopup={item.sections ? "true" : undefined}
             >
-              {t(item.temporada ? llaveVitrina() : item.label)}
+              {t(item.ofertas ? llaveVitrina() : item.label)}
               {item.sections && (
                 <svg
                   width="12"
@@ -310,7 +341,8 @@ export function MegaMenu() {
               />
             )}
           </div>
-        ))}
+          )
+        })}
       </nav>
 
       {/* Panel desplegable — full-width debajo de la cabecera. Fondo sólido y

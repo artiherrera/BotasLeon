@@ -80,7 +80,18 @@ export default async function BuenFinPage({
       <main id="contenido" tabIndex={-1} className="flex-1">
         <div className="contenedor seccion">
           <CategoryHeader
-            eyebrow={antesala ? "oferta.antesalaTitulo" : llaveNombreEvento(evento)}
+            /* FUERA DE CAMPAÑA, SIN EYEBROW. Con una campaña viva el rótulo
+               dice "Black Friday" y el título "Hasta 30% menos": dos cosas
+               distintas. Sin campaña los dos decían "Ofertas", uno encima del
+               otro — y desde que la pestaña del menú es fija (2026-12-12) esta
+               es la primera pantalla de quien la toca. */
+            eyebrow={
+              antesala
+                ? "oferta.antesalaTitulo"
+                : maximo > 0
+                  ? llaveNombreEvento(evento)
+                  : ""
+            }
             title={
               maximo > 0
                 ? `${locale === "en" ? "Up to" : "Hasta"} ${maximo}%${locale === "en" ? " off" : " menos"}`

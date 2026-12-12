@@ -150,7 +150,6 @@ export const DICTIONARY: Record<string, Entry> = {
   // otra. La descripción es la que sale bajo el enlace en el cajón del
   // teléfono: el nombre solo no dice que vienen dos piezas.
   "nav.combos": { es: "Combos", en: "Combos" },
-  "nav.outlet": { es: "Outlet", en: "Outlet" },
   "nav.visit": { es: "Visítanos", en: "Visit Us" },
   "nav.byStyle": { es: "Por estilo", en: "By style" },
 

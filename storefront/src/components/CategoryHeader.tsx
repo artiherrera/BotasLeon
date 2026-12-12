@@ -45,7 +45,10 @@ export function CategoryHeader({
         {/* El eyebrow de una categoría es genérico ("Hombre", "Catálogo"): va en
             gris. El cuero queda reservado a sus cuatro usos, y uno repetido en
             cada listado deja de leerse como acento. */}
-        {!compacto && (
+        {/* Con `eyebrow` vacío no se pinta el renglón: si no, quedaba un hueco
+            de 8px sin nada. Lo pide /ofertas, que fuera de campaña ya dice
+            "Ofertas" en el título y no tiene por qué decirlo dos veces. */}
+        {!compacto && eyebrow !== "" && (
           <p className="eyebrow text-xs text-text-muted mb-2">{t(eyebrow)}</p>
         )}
         <h1 className={`text-text ${compacto ? "display-m mb-2" : "display-l mb-3"}`}>

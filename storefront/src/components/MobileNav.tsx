@@ -98,7 +98,8 @@ const CATEGORIES: Category[] = [
 const QUICK_LINKS: Array<{
   label: string
   href: string
-  temporada?: boolean
+  /** La pestaña de ofertas: fija, con el nombre y el color de la fecha. */
+  ofertas?: boolean
   /** Solo si ESTE mercado vende combos. Ver useHayCombos(). */
   combos?: boolean
 }> = [
@@ -109,11 +110,13 @@ const QUICK_LINKS: Array<{
   // quitarse. Solo se pinta donde se venden —hoy la .mx— porque en el mercado
   // en dólares /combos contesta 404. Ver MegaMenu, que lo explica entero.
   { label: "nav.combos", href: "/combos", combos: true },
-  // La pestaña de temporada sustituyó a Outlet, igual que en el escritorio
-  // (ver MegaMenu, que explica por qué Outlet no volvió). Va en el rojo de la
-  // campaña y el nombre lo decide la fecha, no una cadena fija. Con el
-  // interruptor de ofertas apagado no se pinta.
-  { label: "nav.outlet", href: RUTA_OFERTAS, temporada: true },
+  // OFERTAS, FIJA desde el 2026-12-12 —la pidió el dueño— en el renglón que
+  // ocupaba la pestaña de temporada, que a su vez sustituyó a Outlet. El
+  // nombre lo decide la fecha ("Black Friday", "Cyber Monday" u "Ofertas") y
+  // el bloque rojo solo sale con campaña viva. Todo el razonamiento, incluido
+  // que hoy la página está vacía porque Shopify no tiene descuentos
+  // automáticos, está en MegaMenu.
+  { label: "oferta.nombre.ofertas", href: RUTA_OFERTAS, ofertas: true },
   { label: "nav.visit", href: "/visitanos" },
 ]
 
@@ -370,30 +373,29 @@ export function MobileNav() {
             ))}
           </div>
 
-          {/* Quick links: Marcas + Outlet */}
+          {/* Enlaces sueltos: Josepha, Combos, Ofertas, Visítanos */}
           <div className="px-5 pt-6 pb-2 border-t border-border mt-2">
-            {QUICK_LINKS.filter(
-              (link) =>
-                (!link.temporada || hayVitrina(maximoOferta)) &&
-                (!link.combos || conCombos)
-            ).map((link) => (
+            {QUICK_LINKS.filter((link) => !link.combos || conCombos).map((link) => {
+              // El rojo es de la CAMPAÑA, no de la pestaña. Ver MegaMenu.
+              const destacada = !!link.ofertas && hayVitrina(maximoOferta)
+              return (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={close}
-                /* Mismo criterio que en el escritorio: bloque rojo con la
-                   letra en blanco, no un renglón de texto rojo entre otros
-                   siete. Aquí el bloque no llega a los bordes del cajón —lleva
-                   su propio ancho— para que se lea como un botón y no como una
-                   franja de sección. */
+                /* Mismo criterio que en el escritorio: en campaña, bloque rojo
+                   con la letra en blanco, no un renglón de texto rojo entre
+                   otros tres. Aquí el bloque no llega a los bordes del cajón
+                   —lleva su propio ancho— para que se lea como un botón y no
+                   como una franja de sección. */
                 className={`text-base uppercase tracking-[0.08em] ${
-                  link.temporada
+                  destacada
                     ? "my-2 inline-block px-4 py-3 font-bold text-bg"
                     : "block border-b border-border py-3.5 font-medium text-text underline-offset-4 hover:underline"
                 }`}
                 style={
                   // El color lo pone la temporada (ver MegaMenu).
-                  link.temporada
+                  destacada
                     ? {
                         backgroundColor: fondoTemporada(
                           enAntesala() ? eventoAnunciado() : eventoActual()
@@ -402,9 +404,10 @@ export function MobileNav() {
                     : undefined
                 }
               >
-                {t(link.temporada ? llaveVitrina() : link.label)}
+                {t(link.ofertas ? llaveVitrina() : link.label)}
               </Link>
-            ))}
+              )
+            })}
             {/* Catálogo — visor HTML (abre en todos los navegadores, no descarga) */}
             <a
               href={isMX ? "/catalogo-es.html" : "/catalogo-en.html"}

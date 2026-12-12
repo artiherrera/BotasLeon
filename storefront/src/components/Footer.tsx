@@ -7,6 +7,7 @@ import { SocialIcons } from "./SocialIcons"
 import { whatsappHref } from "@/lib/whatsapp"
 import { useLocale } from "@/lib/i18n/context"
 import { isMX } from "@/lib/market"
+import { RUTA_OFERTAS } from "@/lib/ofertas/config"
 
 /**
  * Pie del storefront. Cuatro columnas + barra inferior.
@@ -94,7 +95,12 @@ export function Footer() {
           <ul className="space-y-2.5">
             <li><Link href="/hombre" className={ENLACE}>{t("nav.men")}</Link></li>
             <li><Link href="/mujer" className={ENLACE}>{t("nav.women")}</Link></li>
-            <li><Link href="/outlet" className={ENLACE}>{t("nav.outlet")}</Link></li>
+            {/* OFERTAS, no "Outlet". El pie llevaba a /outlet, que filtra por
+                precio de comparación —vacío en todo el catálogo— y por eso
+                lleva año y medio diciendo "Sin ofertas por ahora". El destino
+                bueno es /ofertas, el mismo de la pestaña de la barra, que al
+                menos lista lo que Shopify cobra de menos. */}
+            <li><Link href={RUTA_OFERTAS} className={ENLACE}>{t("oferta.nombre.ofertas")}</Link></li>
             {/* El catálogo salió de la barra de la cabecera para hacerle sitio
                 al buscador; ésta es su puerta en escritorio. Va al PDF, no al
                 visor HTML, porque aquí lo que se ofrece es descargarlo. */}
