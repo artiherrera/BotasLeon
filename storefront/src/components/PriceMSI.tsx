@@ -5,6 +5,7 @@ import { useLocale } from "@/lib/i18n/context"
 import { MESES_MSI, mensualidadMsi } from "@/lib/msi"
 import { ROJO_OFERTA } from "@/lib/ofertas/config"
 import { cierreCampana, frase } from "@/lib/ofertas/fechas"
+import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 
 /**
  * PriceMSI — precio del producto: total + tachado de oferta + badge de
@@ -40,7 +41,6 @@ export function PriceMSI({
   const { locale, t } = useLocale()
   const sale = saleInfo(amount, compareAt)
   const isPdp = size === "pdp"
-  const porMes = mensualidadMsi(amount, currency)
   const cierre = cierreCampana(locale)
   /**
    * ¿ESTA REBAJA ES DE LA CAMPAÑA, O UN PRECIO DE COMPARACIÓN DE SIEMPRE?
@@ -52,6 +52,34 @@ export function PriceMSI({
    * viejo acabaría anunciando una fecha de caducidad que no es la suya.
    */
   const deCampana = sale.onSale && ahorro != null && ahorro > 0
+
+  /**
+   * EL CANDADO: PASADA LA FECHA DE FIN, ESTO VUELVE A PRECIO DE LISTA.
+   *
+   * No basta con esconder el tachado. Si se escondiera solo el tachado, el
+   * numero grande seguiria siendo el rebajado —una cifra que la caja ya no
+   * cobra— y el cliente se enteraria en el checkout. Asi que la rebaja se
+   * revierte entera: manda `compareAt`, que es el precio de lista.
+   *
+   * SOLO AFECTA A LA REBAJA DE CAMPAÑA (`deCampana`). Un `compareAtPrice`
+   * puesto a mano en Shopify no caduca el domingo y aqui no se toca: ese
+   * sigue tachado como siempre.
+   *
+   * El reloj es el del navegador, a proposito: el HTML esta horneado y la
+   * ventana de config.ts solo decide como salio del build. Ver
+   * lib/ofertas/caducidad.ts.
+   */
+  const caducada = useOfertaCaducada()
+  const revertir = deCampana && caducada && compareAt != null
+  /** El precio que se pinta: el de lista si la oferta ya murio. */
+  const precio = revertir && compareAt ? compareAt : amount
+  /** ¿Se pinta como oferta? Nunca despues del cierre. */
+  const enOferta = sale.onSale && !revertir
+  /** ¿Sigue viva la rebaja de campaña? Manda los renglones de abajo. */
+  const vigente = deCampana && !caducada
+  // Sobre `precio`, no sobre `amount`: si la oferta caduco, la mensualidad
+  // tiene que ser la del precio de lista o pediria menos de lo que se cobra.
+  const porMes = mensualidadMsi(precio, currency)
 
   return (
     <div className={isPdp ? "leading-none" : ""}>
@@ -78,17 +106,17 @@ export function PriceMSI({
       >
         <span
           className={
-            sale.onSale
+            enOferta
               ? isPdp
                 ? "text-[2.25rem] font-bold leading-none"
                 : "text-[1.375rem] font-bold leading-none"
               : "text-text"
           }
-          style={sale.onSale ? { color: ROJO_OFERTA } : undefined}
+          style={enOferta ? { color: ROJO_OFERTA } : undefined}
         >
-          {formatMoney(amount, currency)}
+          {formatMoney(precio, currency)}
         </span>
-        {sale.onSale && compareAt && (
+        {enOferta && compareAt && (
           /* El tachado, un escalón por debajo: su trabajo es dar la medida de
              lo que se baja, no competir con la cifra que se paga. */
           <span
@@ -99,7 +127,7 @@ export function PriceMSI({
             {formatMoney(compareAt, currency)}
           </span>
         )}
-        {isPdp && sale.onSale && (
+        {isPdp && enOferta && (
           <span
             className="ml-2.5 inline-block px-2.5 py-1 align-middle text-[0.9375rem] font-bold uppercase leading-none tracking-[0.04em] text-bg"
             style={{ backgroundColor: ROJO_OFERTA }}
@@ -115,7 +143,7 @@ export function PriceMSI({
           tamaño de los meses sin intereses, compitiendo de tú a tú con un dato
           de financiación. "Ahorras $1,589.70" es el argumento, no una
           aclaración. */}
-      {deCampana && (
+      {vigente && (
         <p
           className={`font-bold tabular-nums ${
             isPdp ? "mt-2.5 text-[1.0625rem]" : "mt-1.5 text-[0.9375rem]"
@@ -140,7 +168,7 @@ export function PriceMSI({
           *
           * La fecha sale de SEMANA_FIN (ver lib/ofertas/fechas.ts), así que no
           * puede quedarse anunciando el cierre de la campaña anterior. */}
-      {deCampana && cierre && (
+      {vigente && cierre && (
         <p className={isPdp ? "nota mt-2" : "nota mt-1"}>
           {frase(t("oferta.hastaFecha"), cierre)}
         </p>

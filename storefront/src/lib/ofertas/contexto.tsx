@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext } from "react"
+import { useOfertaCaducada } from "./caducidad"
 
 /**
  * EL MAYOR DESCUENTO VIVO, LEÍDO EN EL SERVIDOR Y REPARTIDO AL CLIENTE.
@@ -37,7 +38,21 @@ export function OfertasProvider({
   return <Ctx.Provider value={maximo}>{children}</Ctx.Provider>
 }
 
-/** El mayor descuento vivo, en porcentaje. 0 si no hay ninguno. */
+/**
+ * El mayor descuento vivo, en porcentaje. 0 si no hay ninguno.
+ *
+ * CON EL CANDADO DEL CIERRE DENTRO, y por eso aquí y no en cada componente.
+ * De este número cuelgan la pestaña roja del escritorio, su casilla con el
+ * porcentaje, la franja del cajón del teléfono y el cintillo: todos preguntan
+ * `hayVitrina(maximo)`. Devolviendo 0 pasada la fecha de fin, las cuatro
+ * superficies se apagan de una vez y ninguna puede quedarse anunciando un
+ * descuento que la caja ya no cobra.
+ *
+ * El número lo lee el servidor del archivo de precios, que es del build; el
+ * reloj que lo caduca es el del navegador. Ver ./caducidad.ts.
+ */
 export function useDescuentoMaximo(): number {
-  return useContext(Ctx)
+  const maximo = useContext(Ctx)
+  const caducada = useOfertaCaducada()
+  return caducada ? 0 : maximo
 }

@@ -10,6 +10,7 @@ import { loadProductsByHandles } from "@/lib/search/client"
 import { formatMoney } from "@/lib/utils"
 import type { Product } from "@/lib/shopify/types"
 import { cargarDescuentos, conDescuento, type MapaDescuentos } from "@/lib/descuentos"
+import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 
 /**
  * RecentlyViewed — "Sigue donde te quedaste".
@@ -90,6 +91,23 @@ export function RecentlyViewed({
   // Lo que cada bota cuesta de verdad. Es el ÚNICO lugar del sitio donde se
   // enseña: decisión del dueño (ver lib/descuentos.ts).
   const [descuentos, setDescuentos] = useState<MapaDescuentos>({})
+
+  /**
+   * EL CANDADO DEL CIERRE, TAMBIÉN AQUÍ — y aquí hace más falta que en ningún
+   * otro sitio.
+   *
+   * Esta tira aplica el descuento EN EL CLIENTE con `conDescuento()`, que deja
+   * el precio rebajado como precio y el de lista como `compareAtPrice`. Visto
+   * desde la tarjeta eso es indistinguible de un precio de comparación puesto
+   * a mano en Shopify, así que el candado de `ProductCard` no puede
+   * reconocerlo: hay que apagarlo en la FUENTE, vaciando el mapa.
+   *
+   * Y además el archivo que lee —/descuentos.json— es estático, del build: sin
+   * esto, la tira seguiría tachando precios muertos hasta el siguiente
+   * despliegue, igual que el resto del sitio. Ver lib/ofertas/caducidad.ts.
+   */
+  const caducada = useOfertaCaducada()
+  const vigentes: MapaDescuentos = caducada ? {} : descuentos
 
   useEffect(() => {
     let stored: ViewedItem[] = []
@@ -180,7 +198,7 @@ export function RecentlyViewed({
               item={item}
               producto={(() => {
                 const p = productos?.find((x) => x.handle === item.handle)
-                return p ? conDescuento(p, descuentos[p.handle]) : null
+                return p ? conDescuento(p, vigentes[p.handle]) : null
               })()}
               onNavegar={onNavegar}
             />
@@ -204,7 +222,7 @@ export function RecentlyViewed({
           ? productos.map((p) => (
               <ProductCard
                 key={p.id}
-                product={conDescuento(p, descuentos[p.handle])}
+                product={conDescuento(p, vigentes[p.handle])}
                 conGenero
                 empezarEnSegunda
               />

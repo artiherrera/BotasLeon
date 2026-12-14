@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 import { createPortal } from "react-dom"
 import Image from "next/image"
 import { useCart } from "./CartProvider"
@@ -292,7 +293,17 @@ export function ProductOptions({
    * centímetros más abajo. Dos precios para la misma bota en la misma
    * pantalla, y el bueno era el de arriba.
    */
-  const oferta = product.availableForSale ? (product.oferta ?? null) : null
+  /**
+   * EL CANDADO DEL CIERRE. Las cuatro cosas que cuelgan de aqui —"Solo la bota
+   * $X", el total del conjunto, el rotulo del boton y el precio base de las
+   * tiras— tienen que volver a precio de lista en cuanto la campaña muera, y
+   * tambien la BARRA FIJA DEL TELEFONO, que sale de este mismo precio y es la
+   * que de verdad ve quien compra desde el movil. Se apaga la fuente, igual
+   * que en ProductCard. Ver lib/ofertas/caducidad.ts.
+   */
+  const ofertaCaducada = useOfertaCaducada()
+  const oferta =
+    product.availableForSale && !ofertaCaducada ? (product.oferta ?? null) : null
   const price = oferta
     ? {
         amount: String(oferta.paga),

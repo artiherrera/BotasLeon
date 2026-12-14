@@ -14,6 +14,7 @@ import { ColorSwatch } from "./ColorSwatch"
 import { facetLabel } from "@/lib/facets-i18n"
 import { enPromoPar } from "@/lib/promocion"
 import { saleInfo } from "@/lib/utils"
+import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 import { InsigniaDescuento } from "./InsigniaDescuento"
 import { clasePlato } from "@/lib/fotos"
 
@@ -120,7 +121,19 @@ export function ProductCard({
    * interruptor está apagado, `oferta` llega null y esto es la tarjeta de
    * antes, línea por línea.
    */
-  const oferta = product.availableForSale ? (product.oferta ?? null) : null
+  /**
+   * EL CANDADO DEL CIERRE. Pasada la fecha de fin de la campaña, la oferta se
+   * cae ENTERA y la tarjeta vuelve a ser la de antes: precio de lista, sin
+   * tachado y sin etiqueta. Todo cuelga de esta línea —`precioMostrado`,
+   * `tachado`, `onSale`, `discountPct` y el `ahorro` que recibe PriceMSI—, así
+   * que no hay que acordarse de apagar cinco cosas: se apaga la fuente.
+   *
+   * El reloj es el del navegador porque el HTML está horneado y no se
+   * regenera solo. Ver lib/ofertas/caducidad.ts, que lleva la medición.
+   */
+  const caducada = useOfertaCaducada()
+  const oferta =
+    product.availableForSale && !caducada ? (product.oferta ?? null) : null
   const precioMostrado = oferta ? String(oferta.paga) : minPrice.amount
   const tachado = oferta ? String(oferta.lista) : (compareAt?.amount ?? null)
 

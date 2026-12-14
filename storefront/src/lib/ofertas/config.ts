@@ -203,7 +203,25 @@ export const FIN_DESCUENTO: string | null = SEMANA_FIN
 export const DESCUENTO_ANUNCIADO = 30
 
 const INICIO_MS = INICIO_DESCUENTO ? Date.parse(INICIO_DESCUENTO) : null
-const FIN_MS = FIN_DESCUENTO ? Date.parse(FIN_DESCUENTO) : null
+/**
+ * EL FIN DE LA REBAJA, EN MILISEGUNDOS Y EXPORTADO.
+ *
+ * Se exporta para que el NAVEGADOR pueda comprobarlo por su cuenta. No es un
+ * lujo: el HTML de este sitio se hornea en el build y no se regenera solo
+ * —medido el 2026-12-14 en produccion: `x-nextjs-cache: HIT` y el mismo HTML
+ * byte a byte entre peticiones—, asi que `descuentoVisible()` mira el reloj
+ * del BUILD, no el de ahora. Si un despliegue no sale a tiempo, el sitio se
+ * queda anunciando tachados de descuentos que Shopify ya apago: eso costo 19
+ * horas al cerrar el Buen Fin.
+ *
+ * El unico reloj que no depende de que alguien despliegue es el del cliente.
+ * Ver lib/ofertas/caducidad.ts.
+ */
+export const FIN_DESCUENTO_MS: number | null = FIN_DESCUENTO
+  ? Date.parse(FIN_DESCUENTO)
+  : null
+
+const FIN_MS = FIN_DESCUENTO_MS
 
 /**
  * Los días del mes que anuncia la antesala ("del 13 al 17 de noviembre").

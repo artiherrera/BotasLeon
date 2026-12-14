@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/ProductCard"
 import { pageMetadata } from "@/lib/seo"
 import { isLocale } from "@/lib/i18n/config"
 import { isMX } from "@/lib/market"
+import { SiLaOfertaVive } from "@/components/SiLaOfertaVive"
 import { DICTIONARY } from "@/lib/i18n/dictionary"
 import { descuentoMaximo } from "@/lib/ofertas/datos"
 import {
@@ -141,6 +142,21 @@ export default async function BuenFinPage({
       <Header />
       <main id="contenido" tabIndex={-1} className="flex-1">
         <div className="contenedor seccion">
+          {/* EL TITULAR, CON RECAMBIO PARA CUANDO LA REBAJA MUERA.
+              Esta página es de servidor: "Hasta 20% menos" se hornea en el
+              build y se quedaría ahí hasta el siguiente despliegue aunque
+              Shopify ya hubiera apagado el descuento. Pasada la fecha de fin,
+              el cliente cambia al titular de siempre. Las tarjetas de abajo
+              vuelven solas a precio de lista por su propio candado. */}
+          <SiLaOfertaVive
+            enCambio={
+              <CategoryHeader
+                eyebrow=""
+                title={locale === "en" ? "Deals" : "Ofertas"}
+                description=""
+              />
+            }
+          >
           <CategoryHeader
             /* FUERA DE CAMPAÑA, SIN EYEBROW. Con una campaña viva el rótulo
                dice "Black Friday" y el título "Hasta 30% menos": dos cosas
@@ -163,6 +179,7 @@ export default async function BuenFinPage({
             }
             description=""
           />
+          </SiLaOfertaVive>
 
           {/* ── CUÁNDO SE ACABA ──────────────────────────────────────────
               Lo pidió el dueño arriba de la página (2026-12-12). Es el dato
@@ -178,6 +195,7 @@ export default async function BuenFinPage({
               mb-10 y sin esto la fecha quedaba flotando a 40px, más cerca de
               la rejilla que del encabezado al que pertenece. */}
           {cierre && (
+            <SiLaOfertaVive>
             <p
               className="-mt-7 mb-10 text-[15px] font-bold uppercase leading-tight tracking-[0.04em]"
               style={{ color: ROJO_OFERTA }}
@@ -191,6 +209,7 @@ export default async function BuenFinPage({
                 }}
               />
             </p>
+            </SiLaOfertaVive>
           )}
 
           {/* ── EL COMBO DE LA SEMANA ────────────────────────────────────
