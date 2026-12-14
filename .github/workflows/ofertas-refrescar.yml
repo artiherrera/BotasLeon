@@ -25,22 +25,43 @@
 # script en-campana.mjs lee las fechas del propio código del sitio.
 name: Ofertas — refrescar precios
 
+# ── EL RELOJ SE MUDÓ A AWS EL 2026-12-14 ──────────────────────────────────
+#
+# Aquí había un `schedule:` con `cron: "0 * * * *"` y seis crons puntuales para
+# los bordes de cada campaña. **No corría cada hora.** Medido sobre las 93
+# ejecuciones registradas entre el 2026-11-11 y el 2026-12-14 —784 horas de
+# ventana, 93 disparos—: **el 12%**. Hueco medio 8.5 h, hueco MÁXIMO 26.6 h.
+# GitHub tira los eventos `schedule` cuando hay carga y no garantiza nada; el
+# minuto 0 es además el más congestionado de todos.
+#
+# Eso explicó dos cosas. La primera, el fallo que reportó el dueño el 13 de
+# diciembre: amplió el descuento a tres botas más a las 21:05 y a las 22:12 el
+# sitio seguía enseñando dos, porque el refresco siguiente no tocaba hasta
+# vaya usted a saber cuándo. La segunda, más grave: el cierre de campaña
+# colgaba de este mismo reloj, o sea que el incidente del Buen Fin —19 horas
+# anunciando descuentos muertos— podía repetirse tal cual.
+#
+# AHORA LO DISPARA EventBridge Scheduler, que en esta cuenta lleva meses
+# parando la RDS cada 12 horas sin fallar una vez. Llama a `amplify:StartJob`
+# directo, sin webhook y sin Lambda:
+#
+#   botasleon-refrescar-ofertas-{main,mx}  cron(5 * * * ? *) America/Mexico_City
+#                                          hasta el 20 dic 23:05, se borra solo
+#   botasleon-cierre-ofertas-{main,mx}     at(2026-12-21T00:05:00) una vez
+#
+# Y EL CIERRE YA NO DEPENDE DE NINGÚN RELOJ. Desde el mismo día el sitio lleva
+# un candado en el NAVEGADOR (storefront/src/lib/ofertas/caducidad.ts): pasada
+# la fecha de fin de ofertas.config.ts vuelve solo a precio de lista aunque no
+# se despliegue nada. Estos horarios son la primera línea; el candado es la red
+# debajo.
+#
+# SE QUEDA EL DISPARO A MANO. `workflow_dispatch` sigue aquí, y para el mismo
+# trabajo desde la terminal está `scripts/refrescar-ofertas.sh`.
+#
+# ⚠️ NO VOLVER A PONER UN `schedule:` AQUÍ sin medir antes cuántas veces
+# dispara de verdad. Dos relojes para el mismo trabajo es peor que uno malo:
+# se duplican los builds y nadie sabe cuál falló.
 on:
-  schedule:
-    # Cada hora, en punto (UTC). El guardia de abajo decide si toca.
-    - cron: "0 * * * *"
-    # Y a los cinco minutos del inicio y del fin de cada campaña, que es
-    # cuando de verdad importa. 06:05 UTC = 00:05 en la Ciudad de México.
-    # (Las de noviembre de 2026 se quedan: no estorban y documentan la rebaja
-    # que estrenó este motor.)
-    - cron: "5 6 13,18 11 *"
-    - cron: "5 6 27 11 *"
-    - cron: "5 6 1 12 *"
-    # OFERTAS DE LA SEMANA, del domingo 13 al domingo 20 de diciembre de 2026.
-    # El 13 abre la campaña; el 21 es el build de CIERRE —cae dentro del margen
-    # de una hora del guardia— y es el que devuelve el sitio a precio de lista.
-    - cron: "5 6 13 12 *"
-    - cron: "5 6 21 12 *"
   workflow_dispatch:
 
 jobs:
