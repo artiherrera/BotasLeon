@@ -9,6 +9,7 @@ import { getProducts, getProductByHandle } from "@/lib/shopify"
 import { ProductCard } from "@/components/ProductCard"
 import { pageMetadata } from "@/lib/seo"
 import { isLocale } from "@/lib/i18n/config"
+import { isMX } from "@/lib/market"
 import { DICTIONARY } from "@/lib/i18n/dictionary"
 import { descuentoMaximo } from "@/lib/ofertas/datos"
 import {
@@ -100,6 +101,17 @@ export default async function BuenFinPage({
    * producto como cualquier otro—, la tarjeta sacaría insignia y tachado, y el
    * encargo dice expresamente que va sin ninguna de las dos.
    *
+   * SOLO EN MÉXICO, Y NO PORQUE NO EXISTA ALLÁ.
+   *
+   * Comprobado el 2026-12-13 contra la Storefront API: en contexto US el
+   * combo contesta `availableForSale: true` a US$252, así que sin esta
+   * condición la .com lo pintaría igual que la .mx. Se apaga porque a los
+   * combos les faltan la categoría y el sexo objetivo que la .com necesita
+   * para dar tallas en números de Estados Unidos: el cliente en dólares
+   * llegaría a una ficha donde la única talla que puede elegir está en
+   * numeración mexicana. Mejor no ofrecerlo que ofrecerlo sin poder venderlo.
+   * Cuando esos dos metacampos estén puestos, se quita el `isMX` y ya.
+   *
    * SOLO SI HAY REBAJA DE VERDAD, que NO es lo mismo que "la campaña está
    * configurada". Lo cacé en el preview: con las fechas puestas y el archivo
    * de precios vacío, la página enseñaba "Combo de la semana" y una fecha de
@@ -108,7 +120,7 @@ export default async function BuenFinPage({
    * campaña viva (ventana + mercado) y al menos una bota rebajada.
    */
   const combo =
-    COMBO_DE_LA_SEMANA && hayRebaja
+    COMBO_DE_LA_SEMANA && hayRebaja && isMX
       ? await getProductByHandle(COMBO_DE_LA_SEMANA)
           .then((pr) => (pr ? { ...pr, oferta: null } : null))
           .catch(() => null)
