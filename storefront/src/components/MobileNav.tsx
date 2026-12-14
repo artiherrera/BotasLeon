@@ -12,12 +12,13 @@ import { isMX } from "@/lib/market"
 import {
   RUTA_OFERTAS,
   llaveVitrinaMenu,
+  llaveNombreEvento,
   hayVitrina,
   enAntesala,
   eventoAnunciado,
   eventoActual,
 } from "@/lib/ofertas/config"
-import { fondoTemporada } from "@/lib/ofertas/temas"
+import { fondoTemporada, cifraTemporada } from "@/lib/ofertas/temas"
 import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
 import { useHayCombos } from "@/lib/catalogo/contexto"
 
@@ -198,6 +199,16 @@ export function MobileNav() {
   const close = () => setOpen(false)
 
   /**
+   * El evento que viste el botón de Ofertas: lo piden el fondo del bloque y el
+   * color de la cifra, y se calcula una sola vez por la misma razón que en
+   * MegaMenu —dos llamadas sueltas pueden caer a distinto lado de la
+   * medianoche y descuadrar el color del bloque con el de la casilla—.
+   */
+  const eventoPestana = enAntesala() ? eventoAnunciado() : eventoActual()
+  /** ¿Hay campaña viva? Decide el rojo Y dónde va el botón en el cajón. */
+  const ofertasDestacadas = hayVitrina(maximoOferta)
+
+  /**
    * ARRASTRAR HACIA LA DERECHA PARA CERRAR.
    *
    * La aspa sigue arriba a la derecha, donde todo el mundo la busca, pero
@@ -319,6 +330,47 @@ export function MobileNav() {
 
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto">
+          {/* LAS OFERTAS, LO PRIMERO DEL CAJÓN — y no abajo con los enlaces
+              sueltos. Lo cambió el dueño el 2026-12-13 ("quiero que las
+              ofertas sean más visibles").
+
+              NO ES GUSTO, ES LO QUE SE VIO EN LA CAPTURA: a 390px el cajón
+              abre por Hombre con sus cinco estilos, sigue por Mujer con seis
+              y Accesorios, y el botón de Ofertas caía tan abajo que había que
+              arrastrar tres pantallas para encontrarlo. La puerta de la
+              rebaja pedía más trabajo que cualquier categoría.
+
+              Va a TODO EL ANCHO y no con su ancho propio como el de abajo: en
+              el primer renglón del cajón no compite con nada, así que lo que
+              manda es que se vea, y una franja roja de borde a borde es lo
+              primero que encuentra el ojo al abrir.
+
+              SOLO EN CAMPAÑA. Fuera de ella no sube nada aquí y Ofertas se
+              queda abajo, con Josepha y Combos, que es su sitio cuando no hay
+              nada detrás: una franja roja permanente a una página que dice
+              "sin ofertas por ahora" deja de significar nada en una semana. */}
+          {ofertasDestacadas && (
+            <Link
+              href={RUTA_OFERTAS}
+              onClick={close}
+              className="flex items-center justify-between gap-3 px-5 py-4 text-base font-bold uppercase tracking-[0.08em] text-bg"
+              style={{ backgroundColor: fondoTemporada(eventoPestana) }}
+            >
+              <span className="flex items-center gap-2">
+                {t(llaveNombreEvento(eventoPestana))}
+                {maximoOferta > 0 && (
+                  <span
+                    className="rounded-[3px] bg-white px-1.5 py-0.5 text-[12px] font-bold leading-none tabular-nums"
+                    style={{ color: cifraTemporada(eventoPestana) }}
+                  >
+                    {`\u2212${maximoOferta}%`}
+                  </span>
+                )}
+              </span>
+              <span aria-hidden>→</span>
+            </Link>
+          )}
+
           {/* Categorías — TODO desplegado */}
           <div className="px-5 pt-6 pb-2 space-y-7">
             {CATEGORIES.map((cat) => (
@@ -375,39 +427,27 @@ export function MobileNav() {
 
           {/* Enlaces sueltos: Josepha, Combos, Ofertas, Visítanos */}
           <div className="px-5 pt-6 pb-2 border-t border-border mt-2">
-            {QUICK_LINKS.filter((link) => !link.combos || conCombos).map((link) => {
-              // El rojo es de la CAMPAÑA, no de la pestaña. Ver MegaMenu.
-              const destacada = !!link.ofertas && hayVitrina(maximoOferta)
-              return (
+            {QUICK_LINKS.filter(
+              (link) =>
+                (!link.combos || conCombos) &&
+                // En campaña, Ofertas ya está arriba del todo: aquí sería el
+                // mismo botón dos veces en el mismo cajón.
+                !(link.ofertas && ofertasDestacadas)
+            ).map((link) => (
+              /* AQUÍ YA NO HAY BLOQUE ROJO, y no es un olvido: en campaña este
+                 enlace no existe —se filtra arriba y el botón sale a todo el
+                 ancho en el primer renglón del cajón—. Lo que queda aquí es
+                 Ofertas FUERA de campaña, que es un renglón más, como Josepha
+                 o Combos. */
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={close}
-                /* Mismo criterio que en el escritorio: en campaña, bloque rojo
-                   con la letra en blanco, no un renglón de texto rojo entre
-                   otros tres. Aquí el bloque no llega a los bordes del cajón
-                   —lleva su propio ancho— para que se lea como un botón y no
-                   como una franja de sección. */
-                className={`text-base uppercase tracking-[0.08em] ${
-                  destacada
-                    ? "my-2 inline-block px-4 py-3 font-bold text-bg"
-                    : "block border-b border-border py-3.5 font-medium text-text underline-offset-4 hover:underline"
-                }`}
-                style={
-                  // El color lo pone la temporada (ver MegaMenu).
-                  destacada
-                    ? {
-                        backgroundColor: fondoTemporada(
-                          enAntesala() ? eventoAnunciado() : eventoActual()
-                        ),
-                      }
-                    : undefined
-                }
+                className="block border-b border-border py-3.5 text-base font-medium uppercase tracking-[0.08em] text-text underline-offset-4 hover:underline"
               >
                 {t(link.ofertas ? llaveVitrinaMenu() : link.label)}
               </Link>
-              )
-            })}
+            ))}
             {/* Catálogo — visor HTML (abre en todos los navegadores, no descarga) */}
             <a
               href={isMX ? "/catalogo-es.html" : "/catalogo-en.html"}

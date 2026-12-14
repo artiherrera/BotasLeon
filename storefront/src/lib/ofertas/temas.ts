@@ -72,3 +72,17 @@ export const TEMAS: Record<Evento, { fondo: string; acento: string; cifra: strin
 export function fondoTemporada(evento: Evento): string {
   return TEMAS[evento].fondo
 }
+
+/**
+ * El color de la CIFRA: el que va sobre casilla clara.
+ *
+ * Lo estrenó el cronómetro del cintillo (casillas blancas con los dígitos en
+ * el color de la campaña) y desde el 2026-12-13 lo usa también la casilla del
+ * porcentaje en el botón de Ofertas del menú. Es un accesor y no un
+ * `TEMAS[x].cifra` suelto en cada componente para que el día que una campaña
+ * necesite otra regla —un dorado que no se lea sobre blanco, por ejemplo— se
+ * cambie en un sitio.
+ */
+export function cifraTemporada(evento: Evento): string {
+  return TEMAS[evento].cifra
+}

@@ -11,7 +11,7 @@ import {
   eventoAnunciado,
   eventoActual,
 } from "@/lib/ofertas/config"
-import { fondoTemporada } from "@/lib/ofertas/temas"
+import { fondoTemporada, cifraTemporada } from "@/lib/ofertas/temas"
 import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
 import { useHayCombos } from "@/lib/catalogo/contexto"
 
@@ -259,6 +259,15 @@ export function MegaMenu() {
    */
   const visibles = MENU.filter((item) => !item.combos || conCombos)
 
+  /**
+   * EL EVENTO QUE VISTE LA PESTAÑA. Se calcula UNA vez y no tres veces dentro
+   * del .map: antes el fondo lo pedía en cada vuelta, y ahora la casilla del
+   * porcentaje necesita el mismo evento para su color. Dos llamadas sueltas a
+   * `eventoActual()` en el mismo render pueden caer a distinto lado de la
+   * medianoche y dejar el bloque de un color y la cifra de otro.
+   */
+  const eventoPestana = enAntesala() ? eventoAnunciado() : eventoActual()
+
   const activeItem = openIdx !== null ? visibles[openIdx] : null
   const showPanel = activeItem?.sections && activeItem.sections.length > 0
 
@@ -307,18 +316,41 @@ export function MegaMenu() {
                 // campaña la pestaña roja se leía como de otra tienda. En
                 // antesala manda el evento ANUNCIADO: la campaña todavía no
                 // empieza, pero la pestaña ya la nombra.
-                destacada
-                  ? {
-                      backgroundColor: fondoTemporada(
-                        enAntesala() ? eventoAnunciado() : eventoActual()
-                      ),
-                    }
-                  : undefined
+                destacada ? { backgroundColor: fondoTemporada(eventoPestana) } : undefined
               }
               aria-expanded={openIdx === idx && !!item.sections}
               aria-haspopup={item.sections ? "true" : undefined}
             >
               {t(item.ofertas ? llaveVitrinaMenu() : item.label)}
+              {/* EL PORCENTAJE, DENTRO DEL BOTÓN. Lo pidió el dueño el
+                  2026-12-13: "quiero que las ofertas sean más visibles, el
+                  botón más vistoso".
+
+                  Es una CASILLA BLANCA CON LA CIFRA EN EL ROJO DE LA CAMPAÑA,
+                  que no es un invento de esta pestaña: es el mismo recurso del
+                  cronómetro del cintillo —lo más claro sobre lo más oscuro que
+                  hay a la vista—. En un sistema sin sombras ni degradados, dos
+                  colores planos enfrentados es lo más llamativo que se puede
+                  hacer, y de paso dice algo en vez de decorar.
+
+                  EL NÚMERO SALE DE LA SIMULACIÓN, igual que el de la banda y
+                  el del cintillo: es el mayor descuento que Shopify cobró de
+                  verdad al meter cada bota a un carrito. Por eso la casilla se
+                  esconde con `maximoOferta > 0` y no con `destacada` a secas:
+                  en ANTESALA la pestaña ya está en rojo pero todavía no hay
+                  nada medido, y una casilla con un número inventado sería la
+                  única cifra del sitio que la caja no respalda.
+
+                  El menos es U+2212, no un guion: a 11px y en negrita un
+                  guion corto se lee como suciedad pegada al número. */}
+              {destacada && maximoOferta > 0 && (
+                <span
+                  className="ml-0.5 rounded-[3px] bg-white px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums"
+                  style={{ color: cifraTemporada(eventoPestana) }}
+                >
+                  {`\u2212${maximoOferta}%`}
+                </span>
+              )}
               {item.sections && (
                 <svg
                   width="12"

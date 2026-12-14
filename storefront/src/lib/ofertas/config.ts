@@ -137,10 +137,22 @@ export const COMBO_DE_LA_SEMANA: string | null =
  * rebajadas. Si esta semana vuelve a pasar, sin esta bandera la .com se
  * llenaría de ofertas que el dueño dijo que eran de aquí.
  *
- * En false vuelve el comportamiento de antes, que es el que debe tener una
- * campaña de las dos tiendas (Black Friday, por ejemplo).
+ * EN FALSE DESDE EL 2026-12-13, y lo decidió el dato. El descuento que el
+ * dueño acabó creando —"🔥 Oferta de la semana 20%", del 13 al 20— está
+ * publicado en los DOS mercados, México y Estados Unidos, y él lo dijo por
+ * escrito al reportar el fallo. Dejar la bandera en true habría apagado en
+ * botasleon.com un descuento que la caja de botasleon.com sí cobra: el cliente
+ * en dólares vería $264 sin tachado y pagaría $211.20 al llegar al carrito.
+ * Ese es exactamente el fallo que esta bandera existía para evitar, del revés.
+ *
+ * La instrucción anterior ("las ofertas son solo para México") era del día 12,
+ * cuando todavía no había ningún descuento creado y no se sabía en qué
+ * mercados iba a publicarse. Mandan los mercados del descuento.
+ *
+ * Se queda la bandera, no el valor: la próxima campaña que de verdad sea solo
+ * de aquí la vuelve a poner en true y se acabó.
  */
-export const CAMPANA_SOLO_MX = true
+export const CAMPANA_SOLO_MX = false
 
 /**
  * LA VENTANA DE FECHAS.
@@ -336,6 +348,35 @@ export function hayVitrina(maximoReal: number, ahoraMs: number = Date.now()): bo
 export function llaveVitrina(ahoraMs: number = Date.now()): string {
   if (enAntesala(ahoraMs)) return llaveNombreEvento(eventoAnunciado())
   return llaveNombreEvento(eventoActual(ahoraMs))
+}
+
+/**
+ * LAS CAMPAÑAS CUYO NOMBRE NO CABE EN UNA PESTAÑA.
+ *
+ * "Ofertas de la semana" son cuatro palabras y veintiún caracteres. La fila
+ * del menú está medida al píxel —ver la cuenta larga en MegaMenu.tsx, que se
+ * rehizo al quitar Marcas— y el caso peor que cubre es "Cyber Monday", de
+ * doce. Metido ahí, el nombre largo empujaba la fila hasta pasarse del ancho
+ * disponible a 1150px y partía el menú.
+ *
+ * Esta lista NO es un apaño de maquetación: es la regla de que el nombre
+ * completo de una campaña vive donde hay sitio para decirlo —la banda de la
+ * portada, el cintillo de arriba, el título de /ofertas— y en una pestaña de
+ * 82px va la palabra que el cliente busca, que es "Ofertas".
+ */
+const NOMBRE_LARGO: Evento[] = ["semana"]
+
+/**
+ * El nombre de la pestaña del menú: como `llaveVitrina()`, pero recortado a
+ * "Ofertas" cuando la campaña tiene nombre largo.
+ *
+ * Va aparte y no sustituye a `llaveVitrina()` a propósito: la banda y el
+ * cintillo SÍ deben decir "Ofertas de la semana", que es como se llama la
+ * campaña. El que tiene el problema de ancho es el menú, y solo él.
+ */
+export function llaveVitrinaMenu(ahoraMs: number = Date.now()): string {
+  const evento = enAntesala(ahoraMs) ? eventoAnunciado() : eventoActual(ahoraMs)
+  return NOMBRE_LARGO.includes(evento) ? llaveNombreEvento("ofertas") : llaveVitrina(ahoraMs)
 }
 
 /**
