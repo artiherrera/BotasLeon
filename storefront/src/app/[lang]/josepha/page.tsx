@@ -12,6 +12,7 @@ import { GaleriaJosepha } from "@/components/josepha/GaleriaJosepha"
 import { DescripcionJosepha } from "@/components/josepha/DescripcionJosepha"
 import { Revelar } from "@/components/josepha/Revelar"
 import { InsigniaDescuento } from "@/components/InsigniaDescuento"
+import { SiLaOfertaVive } from "@/components/SiLaOfertaVive"
 import type { Product } from "@/lib/shopify/types"
 
 /**
@@ -324,9 +325,11 @@ export default async function JosephaPage({ params }: Props) {
                       crecer hasta que también el "−" y el "%" pasen de 18.66px
                       en negrita. A 52 salen a 18.4… y por eso va a 56. */}
                   {oferta && (
-                    <span className="absolute left-0 top-0 z-10">
-                      <InsigniaDescuento pct={oferta.pct} color={ROSA} alto={56} />
-                    </span>
+                    <SiLaOfertaVive>
+                      <span className="absolute left-0 top-0 z-10">
+                        <InsigniaDescuento pct={oferta.pct} color={ROSA} alto={56} />
+                      </span>
+                    </SiLaOfertaVive>
                   )}
                   <GaleriaJosepha
                     imagenes={fotos}
@@ -418,7 +421,20 @@ export default async function JosephaPage({ params }: Props) {
                     padding: "0.22em 0.42em 0.3em",
                   }}
                 >
-                  {formatMoney(importe, moneda)}
+                  {/* EL CANDADO DEL CIERRE. Esta pagina es de servidor, asi
+                      que el precio sale horneado: pasada la fecha de fin
+                      seguiria pidiendo el rebajado hasta el siguiente
+                      despliegue. Viajan las dos cifras en el HTML y el
+                      navegador decide cual se ve. Ver lib/ofertas/caducidad.ts.
+
+                      Hoy ninguna bota de Josepha trae descuento, asi que esto
+                      no cambia nada en pantalla; esta puesto para que el dia
+                      que vuelvan a tenerlo no haya que acordarse. */}
+                  <SiLaOfertaVive
+                    enCambio={formatMoney(p.priceRange.minVariantPrice.amount, moneda)}
+                  >
+                    {formatMoney(importe, moneda)}
+                  </SiLaOfertaVive>
                 </p>
 
                 {/* El de lista, tachado, y cuánto se baja. Van DEBAJO del
@@ -426,6 +442,7 @@ export default async function JosephaPage({ params }: Props) {
                     normal —la regla de "nada chico" es solo para lo que se
                     posa sobre el rosa—. */}
                 {oferta && (
+                  <SiLaOfertaVive>
                   <p
                     className={`mt-3 leading-snug ${
                       alDerecho ? "self-center md:self-start" : "self-center md:self-end"
@@ -439,6 +456,7 @@ export default async function JosephaPage({ params }: Props) {
                       <T k="oferta.ahorras" /> {formatMoney(String(oferta.ahorro), moneda)}
                     </span>
                   </p>
+                  </SiLaOfertaVive>
                 )}
 
                 {/* Los meses sin intereses solo existen en México, y lo decide
