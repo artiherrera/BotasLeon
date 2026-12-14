@@ -2,6 +2,7 @@ import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { T } from "@/components/T"
 import { descuentoMaximo, cuantasConOferta } from "@/lib/ofertas/datos"
 import { fondoTemporada } from "@/lib/ofertas/temas"
+import type { Evento } from "@/lib/ofertas/config"
 import {
   eventoAnunciado,
   eventoActual,
@@ -34,11 +35,39 @@ import {
  * SOBRE EL ROJO NO HAY TEXTO CHICO más abajo de lo que aguanta: el blanco
  * sobre #C8102E da 5.89:1, holgado para la AA incluso en texto normal.
  */
+/**
+ * LAS CAMPAÑAS QUE YA SE ANUNCIAN SOLAS EN LA BARRA DE ARRIBA.
+ *
+ * Esta banda nació junto al cintillo del Buen Fin y del Black Friday, y los
+ * dos se repartían el trabajo: arriba el CRONÓMETRO, aquí el número grande.
+ * Eran cosas distintas y por eso cabían las dos.
+ *
+ * "Ofertas de la semana" no tiene cronómetro —el dueño pidió que no lo
+ * hubiera—, así que su cintillo dice exactamente lo que dice esta banda. En el
+ * teléfono eso se vio medido el 2026-12-13 en la portada en vivo: 116px de
+ * rojo arriba, 56 de cabecera, y otros 127 de rojo repitiendo la misma frase.
+ * 243px de 844, el 29% de la primera pantalla, para decir dos veces lo mismo.
+ *
+ * El dueño lo llamó por su nombre: "creo que exageraste". Y la cuenta le daba
+ * la razón: el volumen estaba calibrado para un Black Friday, no para un 20%
+ * en dos botas de ciento cuarenta y dos.
+ *
+ * MANDA EL CINTILLO Y NO LA BANDA porque el cintillo sale en TODAS las
+ * páginas: quitar la banda cuesta un bloque en la portada, quitar el cintillo
+ * dejaría el resto del sitio sin anuncio.
+ *
+ * La lista es por evento, no un `return null` a secas, para que el día que
+ * vuelva una campaña con cronómetro la banda vuelva sola a su sitio.
+ */
+const YA_LO_DICE_EL_CINTILLO: Evento[] = ["semana"]
+
 export function BandaOfertas() {
   const antesala = enAntesala()
   const maximo = antesala ? DESCUENTO_ANUNCIADO : descuentoMaximo()
   // Ni campaña anunciada ni descuentos vivos: la portada empieza por la foto.
   if (maximo <= 0) return null
+  // Ya está dicho 56px más arriba, y con las mismas palabras.
+  if (YA_LO_DICE_EL_CINTILLO.includes(eventoActual())) return null
 
   const cuantas = antesala ? 0 : cuantasConOferta()
   const evento = eventoActual()
