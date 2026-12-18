@@ -69,6 +69,9 @@ applications:
             # del webhook y token de Admin de Shopify), MP_ACTIVO queda en
             # false y el sitio sigue cobrando por el checkout de Shopify.
             # Eso es a propósito: así nunca hay un México sin forma de pagar.
+            # prueba | produccion. En prueba el boton de Mercado Pago solo
+            # lo ve quien llegue con ?mp=prueba, y el de Shopify NO se esconde.
+            - echo "MP_ENTORNO=${MP_ENTORNO:-prueba}"                     >> .env.production.local
             - echo "MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN:-}"                 >> .env.production.local
             - echo "NEXT_PUBLIC_MP_PUBLIC_KEY=${NEXT_PUBLIC_MP_PUBLIC_KEY:-}" >> .env.production.local
             - echo "MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET:-}"             >> .env.production.local

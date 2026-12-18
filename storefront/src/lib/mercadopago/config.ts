@@ -85,10 +85,63 @@ export const AWS_REGION = process.env.MP_AWS_REGION ?? process.env.NEXT_PUBLIC_A
 export const MP_CONFIGURADO = Boolean(MP_ACCESS_TOKEN && MP_WEBHOOK_SECRET && SHOPIFY_ADMIN_TOKEN)
 
 /**
+ * ENTORNO: "prueba" (por defecto) o "produccion".
+ *
+ * ── POR QUÉ EXISTE, Y NO ES BUROCRACIA ────────────────────────────────────
+ *
+ * El 2026-12-18 las credenciales de PRUEBA se pegaron en las variables de la
+ * rama `mx`, que es la que sirve botasleon.mx a clientes de verdad. Hace
+ * falta que sea así —el webhook tiene que ser alcanzable desde internet para
+ * poder probar—, pero abre un agujero: en cuanto estén las tres credenciales,
+ * el sitio en vivo mandaría compradores reales a un checkout de prueba que no
+ * cobra nada. Se van con las botas sin pagar, o más probablemente se van sin
+ * las botas y sin volver.
+ *
+ * Con `MP_ENTORNO=prueba` el botón de Mercado Pago NO se le enseña al
+ * público: solo aparece para quien llegue con `?mp=prueba`, que somos
+ * nosotros. Y el de Shopify NO se esconde, así que el que entra normal compra
+ * como siempre.
+ *
+ * Para salir a cobrar de verdad: pegar las credenciales de PRODUCCIÓN y poner
+ * `MP_ENTORNO=produccion`. Un cambio, deliberado, y queda escrito en el
+ * historial de Amplify quién y cuándo.
+ */
+export const MP_ENTORNO = process.env.MP_ENTORNO === "produccion" ? "produccion" : "prueba"
+
+/** ¿Las credenciales son de verdad? Solo entonces se le enseña al público. */
+export const MP_EN_PRODUCCION = MP_ENTORNO === "produccion"
+
+/**
  * EL INTERRUPTOR. Enciende el botón de Mercado Pago y, a la vez, esconde el
  * del checkout de Shopify — solo en México y solo si hay con qué cobrar.
+ *
+ * OJO: esto dice que el cobro FUNCIONA, no que esté a la vista. Quién lo ve
+ * lo decide `mostrarBotonMp()`, que además mira el entorno.
  */
 export const MP_ACTIVO = isMX && MP_CONFIGURADO
+
+/**
+ * ¿Se le enseña el botón de Mercado Pago a ESTE visitante?
+ *
+ * En producción, a todos. En prueba, solo a quien traiga `?mp=prueba` en la
+ * dirección. `esconderBotonShopify()` es su espejo: el botón viejo solo
+ * desaparece cuando el nuevo está a la vista de todos.
+ */
+export function mostrarBotonMp(parametros?: { mp?: string | null }): boolean {
+  if (!MP_ACTIVO) return false
+  if (MP_EN_PRODUCCION) return true
+  return parametros?.mp === "prueba"
+}
+
+/**
+ * ¿Se esconde el botón del checkout de Shopify en México?
+ *
+ * SOLO con credenciales de producción. Mientras estemos probando, el botón de
+ * siempre se queda donde está: es la única forma de comprar que funciona de
+ * verdad, y el encargo del dueño fue expreso — "no ocultes el botón de
+ * Shopify en México hasta que todo pase".
+ */
+export const ESCONDER_CHECKOUT_SHOPIFY = MP_ACTIVO && MP_EN_PRODUCCION
 
 /** Máximo de mensualidades sin intereses que ofrece la preferencia. */
 export const MP_MAX_MENSUALIDADES = 3
