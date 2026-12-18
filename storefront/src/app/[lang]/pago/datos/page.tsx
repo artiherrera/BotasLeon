@@ -46,26 +46,31 @@ export default function PagoDatosPage() {
     <>
       <Header />
       <main id="contenido" tabIndex={-1} className="flex-1">
-        <div className="contenedor seccion max-w-xl">
-          <h1 className="titulo-seccion mb-2">
-            <T k="mp.datosTitulo" />
-          </h1>
+        {/* Ancho de catalogo, no de articulo: aqui caben dos columnas —el
+            formulario y el resumen del pedido— y con max-w-xl el resumen se
+            ahogaba debajo. */}
+        <div className="contenedor seccion">
+          <div className="mb-8 max-w-xl">
+            {/* El paso, arriba de todo. Saber cuanto falta es la diferencia
+                entre llenar nueve campos y abandonar en el cuarto. */}
+            <p className="eyebrow mb-2 text-text-muted">
+              <T k="mp.paso" /> · <T k="mp.pasoNota" />
+            </p>
+            <h1 className="display-m">
+              <T k="mp.datosTitulo" />
+            </h1>
+          </div>
           {MP_ACTIVO ? (
-            <>
-              <p className="nota mb-6">
-                <T k="mp.datosBajada" />
-              </p>
-              <FormularioMercadoPago />
-            </>
+            <FormularioMercadoPago />
           ) : (
-            <>
+            <div className="max-w-xl">
               <p className="nota mb-6">
                 <T k="mp.falloGenerico" />
               </p>
               <Link href="/cart" className="btn">
                 <T k="mp.volverCarrito" />
               </Link>
-            </>
+            </div>
           )}
         </div>
       </main>

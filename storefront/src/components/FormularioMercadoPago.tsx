@@ -1,7 +1,10 @@
 "use client"
 
+import Image from "next/image"
 import { useState } from "react"
 import { useCart } from "@/components/CartProvider"
+import { PaymentIcons } from "@/components/PaymentIcons"
+import { T } from "@/components/T"
 import { useLocale } from "@/lib/i18n/context"
 import { NOMBRES_ESTADOS } from "@/lib/mercadopago/estados-mx"
 import { formatMoney } from "@/lib/utils"
@@ -9,45 +12,45 @@ import { formatMoney } from "@/lib/utils"
 /**
  * Los datos de envío, antes de mandar al comprador a Mercado Pago.
  *
- * ── POR QUÉ HAY UN FORMULARIO AQUÍ Y NO EN LA CAJA ────────────────────────
+ * ── POR QUÉ HAY UN FORMULARIO AQUÍ ───────────────────────────────────────
  *
- * Checkout Pro cobra, pero no recoge la dirección de envío. Si no se pide
- * aquí, el pedido llega a Shopify sin a dónde mandarlo y hay que perseguir al
- * cliente por WhatsApp — que es justo lo que este sitio lleva meses quitando
- * de en medio.
+ * Checkout Pro cobra, pero no recoge la dirección. Sin esto el pedido llega a
+ * Shopify sin a dónde mandarlo y hay que perseguir al cliente por WhatsApp,
+ * que es justo lo que este sitio lleva meses quitando de en medio.
  *
- * ── CORTO A PROPÓSITO ─────────────────────────────────────────────────────
+ * ── LO QUE CAMBIÓ AL REHACERLO (2026-12-18) ──────────────────────────────
  *
- * Nueve campos y ni uno más. Cada campo de un formulario de compra cuesta
- * ventas, así que no hay "empresa", ni "referencias", ni "¿cómo nos
- * conociste?". Lo que no es imprescindible para que el paquete llegue, no
- * está.
+ * La primera versión eran nueve campos en fila y un total suelto. El dueño
+ * pidió que se viera más profesional, y mirándolo con sus ojos el problema no
+ * era el acabado: era que **el cliente no veía qué estaba comprando** justo en
+ * el momento de entregar el dinero. Un total sin nada al lado es exactamente
+ * donde la gente se baja.
  *
- * ── AQUÍ NO VIAJA NINGÚN PRECIO ───────────────────────────────────────────
+ *   1. RESUMEN DEL PEDIDO, con foto, nombre, talla y precio por línea. Es la
+ *      pieza que faltaba y la que más pesa: confirma que la talla elegida es
+ *      la correcta antes de pagar, no después.
+ *   2. DOS COLUMNAS en escritorio. Antes era una columna estrecha flotando en
+ *      una página vacía; ahora el resumen acompaña al formulario y se queda
+ *      pegado al hacer scroll.
+ *   3. LOS CAMPOS EN DOS BLOQUES con título —quién eres, a dónde va—. Nueve
+ *      casillas seguidas se leen como un trámite; dos grupos de cuatro y cinco
+ *      se leen como dos preguntas.
+ *   4. ESTILOS DEL SITIO, no inventados: `campo`, `plato-mini`, `precio-total`
+ *      y la escala `display-*` ya existían. Un formulario con su propio look
+ *      es lo que hace que una tienda parezca dos tiendas.
+ *   5. FUERA LA FRASE REPETIDA: "envío gratis a toda la República" salía dos
+ *      veces con veinte píxeles de diferencia.
  *
- * Al servidor se le manda el id del carrito y estos nueve campos. Los
- * importes los relee él desde Shopify. Si los mandara el navegador,
- * cualquiera compraría una bota de $7,199 por un peso cambiando un número en
- * la consola.
+ * ── AQUÍ NO VIAJA NINGÚN PRECIO ──────────────────────────────────────────
  *
- * ── LA VALIDACIÓN ESTÁ EN LOS DOS LADOS, Y NO ES REDUNDANCIA ──────────────
- *
- * La de aquí es por cortesía: avisa en el momento, sin recargar. La del
- * servidor es la que manda, porque esta se puede saltar. Las dos comprueban
- * lo mismo para que nadie llegue al servidor a que le digan que no después de
- * haber llenado todo.
+ * Al servidor se le manda el id del carrito y los nueve campos. Los importes
+ * los relee él desde Shopify. Lo que se pinta aquí es para que el cliente lo
+ * vea; lo que se cobra lo decide el servidor.
  */
 
 type Campos = {
-  nombre: string
-  apellido: string
-  correo: string
-  telefono: string
-  calle: string
-  colonia: string
-  cp: string
-  ciudad: string
-  estado: string
+  nombre: string; apellido: string; correo: string; telefono: string
+  calle: string; colonia: string; cp: string; ciudad: string; estado: string
 }
 
 const VACIO: Campos = {
@@ -56,6 +59,7 @@ const VACIO: Campos = {
 }
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const ROJO = "#C8102E"
 
 export function FormularioMercadoPago() {
   const { cart, ready } = useCart()
@@ -78,7 +82,6 @@ export function FormularioMercadoPago() {
     if (c.telefono.replace(/\D/g, "").length !== 10) e.telefono = t("mp.telefonoMal")
     if (!c.calle.trim()) e.calle = t("mp.faltaCalle")
     if (!c.colonia.trim()) e.colonia = t("mp.faltaColonia")
-    // CINCO DÍGITOS. Todos los códigos postales de México los tienen.
     if (!/^\d{5}$/.test(c.cp.trim())) e.cp = t("mp.cpMal")
     if (!c.ciudad.trim()) e.ciudad = t("mp.faltaCiudad")
     if (!c.estado) e.estado = t("mp.faltaEstado")
@@ -91,12 +94,10 @@ export function FormularioMercadoPago() {
     const e = revisar(campos)
     setErrores(e)
     if (Object.keys(e).length > 0) {
-      // Al primer campo con problema, para no dejar al cliente buscándolo.
       document.querySelector<HTMLElement>(`[name="${Object.keys(e)[0]}"]`)?.focus()
       return
     }
     if (!cart?.id) { setFallo(t("mp.carritoVacio")); return }
-
     setEnviando(true)
     try {
       const res = await fetch("/api/mercadopago/orden", {
@@ -110,8 +111,8 @@ export function FormularioMercadoPago() {
         setEnviando(false)
         return
       }
-      // A Mercado Pago. No se quita `enviando`: la página se va a ir, y
-      // reactivar el botón un instante antes invita a un segundo clic.
+      // No se quita `enviando`: la pagina se va, y reactivar el boton un
+      // instante antes invita a un segundo clic.
       window.location.assign(datos.checkout_url)
     } catch {
       setFallo(t("mp.falloGenerico"))
@@ -123,83 +124,183 @@ export function FormularioMercadoPago() {
   if (!cart || cart.totalQuantity === 0) return <p className="nota">{t("mp.carritoVacio")}</p>
 
   const total = cart.cost?.totalAmount
+
+  /** Un campo con su etiqueta, su error y su aviso a lectores de pantalla. */
   const campo = (
     k: keyof Campos,
     etiqueta: string,
     extra: React.InputHTMLAttributes<HTMLInputElement> = {}
   ) => (
     <label className="block">
-      <span className="nota mb-1 block font-semibold text-text">{etiqueta}</span>
+      <span className="cuerpo mb-1.5 block font-medium text-text">{etiqueta}</span>
       <input
         name={k}
         value={campos[k]}
         onChange={poner(k)}
         aria-invalid={errores[k] ? true : undefined}
         aria-describedby={errores[k] ? `err-${k}` : undefined}
-        className={`w-full border px-3 py-2.5 text-base ${errores[k] ? "border-[#C8102E]" : "border-border"}`}
+        className="campo"
+        style={errores[k] ? { borderColor: ROJO } : undefined}
         {...extra}
       />
       {errores[k] && (
-        <span id={`err-${k}`} role="alert" className="nota mt-1 block font-semibold" style={{ color: "#C8102E" }}>
+        <span id={`err-${k}`} role="alert" className="nota mt-1.5 block font-semibold" style={{ color: ROJO }}>
           {errores[k]}
         </span>
       )}
     </label>
   )
 
+  /** Rótulo de bloque: numerito + título, con la regla debajo. */
+  const bloque = (n: string, titulo: string) => (
+    <div className="mb-5 flex items-baseline gap-2.5 border-b border-border pb-2.5">
+      <span
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-bg"
+        style={{ backgroundColor: "var(--color-text)" }}
+      >
+        {n}
+      </span>
+      <h2 className="display-s">{titulo}</h2>
+    </div>
+  )
+
   return (
-    <form onSubmit={enviar} noValidate className="space-y-4">
-      {total && (
-        <p className="precio text-lg">
-          {t("mp.totalAPagar")} {formatMoney(total.amount, total.currencyCode)}
-        </p>
-      )}
-      <p className="nota">{t("mp.envioGratis")}</p>
+    <div className="grid gap-10 lg:grid-cols-5 lg:gap-12">
+      {/* ── EL RESUMEN ────────────────────────────────────────────────────
+          En el teléfono va ARRIBA: ver qué se compra antes de empezar a
+          teclear es lo que hace que la gente teclee. En escritorio va a la
+          derecha y se queda pegado al bajar. */}
+      <aside className="lg:order-2 lg:col-span-2">
+        <div className="border border-border bg-plate p-5 lg:sticky lg:top-28">
+          <h2 className="display-s mb-4">
+            <T k="mp.resumen" />
+          </h2>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {campo("nombre", t("mp.nombre"), { autoComplete: "given-name" })}
-        {campo("apellido", t("mp.apellido"), { autoComplete: "family-name" })}
-      </div>
-      {campo("correo", t("mp.correo"), { type: "email", inputMode: "email", autoComplete: "email" })}
-      {campo("telefono", t("mp.telefono"), { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 20 })}
-      {campo("calle", t("mp.calle"), { autoComplete: "address-line1" })}
-      {campo("colonia", t("mp.colonia"), { autoComplete: "address-line2" })}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {campo("cp", t("mp.cp"), { inputMode: "numeric", maxLength: 5, autoComplete: "postal-code" })}
-        {campo("ciudad", t("mp.ciudad"), { autoComplete: "address-level2" })}
-      </div>
+          <ul className="m-0 list-none space-y-4 p-0">
+            {cart.lines.map((l) => {
+              const talla = l.attributes?.find((a) => /talla|size/i.test(a.key))?.value
+              return (
+                <li key={l.id} className="flex gap-3">
+                  {l.merchandise.image?.url && (
+                    <div className="plato plato-mini h-16 w-[52px] shrink-0 overflow-hidden">
+                      <Image
+                        src={l.merchandise.image.url}
+                        alt={l.merchandise.image.altText ?? l.merchandise.product.title}
+                        width={104}
+                        height={128}
+                        sizes="52px"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="nombre-producto truncate text-text">{l.merchandise.product.title}</p>
+                    {talla && (
+                      <p className="nota mt-0.5">
+                        <T k="mp.talla" /> {talla}
+                      </p>
+                    )}
+                    {l.quantity > 1 && <p className="nota">× {l.quantity}</p>}
+                  </div>
+                  <p className="precio shrink-0 text-sm text-text">
+                    {formatMoney(l.cost.totalAmount.amount, l.cost.totalAmount.currencyCode)}
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
 
-      <label className="block">
-        <span className="nota mb-1 block font-semibold text-text">{t("mp.estado")}</span>
-        <select
-          name="estado"
-          value={campos.estado}
-          onChange={poner("estado")}
-          aria-invalid={errores.estado ? true : undefined}
-          className={`w-full border bg-bg px-3 py-2.5 text-base ${errores.estado ? "border-[#C8102E]" : "border-border"}`}
-        >
-          <option value="">{t("mp.eligeEstado")}</option>
-          {NOMBRES_ESTADOS.map((e) => (
-            <option key={e} value={e}>{e}</option>
-          ))}
-        </select>
-        {errores.estado && (
-          <span role="alert" className="nota mt-1 block font-semibold" style={{ color: "#C8102E" }}>
-            {errores.estado}
-          </span>
+          <div className="mt-5 space-y-1.5 border-t border-border pt-4">
+            <div className="flex items-baseline justify-between">
+              <span className="cuerpo text-text-muted">
+                <T k="mp.envio" />
+              </span>
+              <span className="cuerpo font-semibold text-text">
+                <T k="mp.gratis" />
+              </span>
+            </div>
+            {total && (
+              <div className="flex items-baseline justify-between pt-1">
+                <span className="cuerpo font-medium text-text">
+                  <T k="mp.total" />
+                </span>
+                <span className="precio precio-total text-text">
+                  {formatMoney(total.amount, total.currencyCode)}
+                </span>
+              </div>
+            )}
+            <p className="nota text-right">
+              <T k="mp.ivaIncluido" />
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── EL FORMULARIO ─────────────────────────────────────────────── */}
+      <form onSubmit={enviar} noValidate className="lg:order-1 lg:col-span-3">
+        <section className="mb-9">
+          {bloque("1", t("mp.tusDatos"))}
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {campo("nombre", t("mp.nombre"), { autoComplete: "given-name" })}
+              {campo("apellido", t("mp.apellido"), { autoComplete: "family-name" })}
+            </div>
+            {campo("correo", t("mp.correo"), { type: "email", inputMode: "email", autoComplete: "email" })}
+            {campo("telefono", t("mp.telefono"), { type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 20 })}
+          </div>
+        </section>
+
+        <section className="mb-8">
+          {bloque("2", t("mp.aDonde"))}
+          <div className="space-y-4">
+            {campo("calle", t("mp.calle"), { autoComplete: "address-line1" })}
+            {campo("colonia", t("mp.colonia"), { autoComplete: "address-line2" })}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {campo("cp", t("mp.cp"), { inputMode: "numeric", maxLength: 5, autoComplete: "postal-code" })}
+              {campo("ciudad", t("mp.ciudad"), { autoComplete: "address-level2" })}
+            </div>
+            <label className="block">
+              <span className="cuerpo mb-1.5 block font-medium text-text">{t("mp.estado")}</span>
+              <select
+                name="estado"
+                value={campos.estado}
+                onChange={poner("estado")}
+                aria-invalid={errores.estado ? true : undefined}
+                className="campo"
+                style={errores.estado ? { borderColor: ROJO } : undefined}
+              >
+                <option value="">{t("mp.eligeEstado")}</option>
+                {NOMBRES_ESTADOS.map((e) => (
+                  <option key={e} value={e}>{e}</option>
+                ))}
+              </select>
+              {errores.estado && (
+                <span role="alert" className="nota mt-1.5 block font-semibold" style={{ color: ROJO }}>
+                  {errores.estado}
+                </span>
+              )}
+            </label>
+          </div>
+        </section>
+
+        {fallo && (
+          <p
+            role="alert"
+            className="mb-4 border px-4 py-3 text-sm font-semibold"
+            style={{ color: ROJO, borderColor: ROJO }}
+          >
+            {fallo}
+          </p>
         )}
-      </label>
 
-      {fallo && (
-        <p role="alert" className="border border-[#C8102E] px-3 py-2.5 text-sm font-semibold" style={{ color: "#C8102E" }}>
-          {fallo}
-        </p>
-      )}
-
-      <button type="submit" disabled={enviando} className="btn w-full">
-        {enviando ? t("mp.yendo") : t("mp.irAPagar")}
-      </button>
-      <p className="nota text-center">{t("mp.seguro")}</p>
-    </form>
+        <button type="submit" disabled={enviando} className="btn w-full">
+          {enviando ? t("mp.yendo") : t("mp.irAPagar")}
+        </button>
+        <p className="nota mt-3 text-center">{t("mp.seguro")}</p>
+        {/* Los logos aquí no son adorno: es el instante en que el comprador se
+            pregunta si esta tienda cobra de verdad. */}
+        <PaymentIcons className="mt-4 justify-center" texto="aceptamos" />
+      </form>
+    </div>
   )
 }

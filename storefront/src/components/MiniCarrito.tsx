@@ -40,7 +40,20 @@ export function MiniCarrito() {
   const ruta = pathname.replace(/^\/(es|en)(?=\/|$)/, "") || "/"
 
   if (!ready || !cart || itemCount === 0 || isOpen) return null
-  if (ruta === "/cart" || ruta.startsWith("/notas") || ruta.startsWith("/cotizador")) return null
+  /* Fuera del carrito, de las herramientas internas y de TODO /pago.
+   *
+   * Lo de /pago se añadio el 2026-12-18 al ver la pantalla terminada: el
+   * formulario de envio salia con DOS botones que decian "Pagar" —el suyo y
+   * el de esta barra— y encima el de la barra iba al checkout de Shopify, o
+   * sea a otra caja distinta. Dos caminos a pagar en la misma pantalla no es
+   * una opcion de mas: es una duda. */
+  if (
+    ruta === "/cart" ||
+    ruta.startsWith("/pago") ||
+    ruta.startsWith("/notas") ||
+    ruta.startsWith("/cotizador")
+  )
+    return null
 
   const enFicha = ruta.startsWith("/products/")
   const sinTalla = missingSizeLines(cart).length > 0

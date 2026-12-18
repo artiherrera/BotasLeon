@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
+import { useCart } from "@/components/CartProvider"
 import { useLocale } from "@/lib/i18n/context"
 import { useMercadoPago } from "@/lib/mercadopago/contexto"
 
@@ -35,6 +36,7 @@ import { useMercadoPago } from "@/lib/mercadopago/contexto"
  */
 export function BotonMercadoPago({ className = "" }: { className?: string }) {
   const { activo, entorno } = useMercadoPago()
+  const { closeCart } = useCart()
   const { t } = useLocale()
   const enPruebas = entorno !== "produccion"
   const [conLlave, setConLlave] = useState(false)
@@ -48,7 +50,27 @@ export function BotonMercadoPago({ className = "" }: { className?: string }) {
   if (enPruebas && !conLlave) return null
 
   return (
-    <Link href={enPruebas ? "/pago/datos?mp=prueba" : "/pago/datos"} className={`btn w-full ${className}`}>
+    <Link
+      href={enPruebas ? "/pago/datos?mp=prueba" : "/pago/datos"}
+      /* EN PESTAÑA NUEVA Y CERRANDO EL CAJON, por encargo del dueño.
+       *
+       * Las dos cosas van juntas y por el mismo motivo: si el pago se abre
+       * aparte, la pestaña de la tienda se queda como estaba, y dejar el cajon
+       * del carrito abierto encima seria dejarle al comprador la sensacion de
+       * que no paso nada al volver. Se cierra para que la tienda quede limpia
+       * detras.
+       *
+       * `closeCart()` se llama siempre, tambien desde la ficha: si el cajon no
+       * esta abierto no hace nada, y asi el boton se comporta igual en los
+       * tres sitios donde vive.
+       *
+       * `rel="noopener"` no es opcional con target _blank: sin el, la pagina
+       * que se abre puede manipular la nuestra por `window.opener`. */
+      target="_blank"
+      rel="noopener"
+      onClick={closeCart}
+      className={`btn w-full ${className}`}
+    >
       {t("mp.boton")}
       {enPruebas && <span className="ml-2 text-[11px] font-normal uppercase opacity-80">· prueba</span>}
     </Link>
