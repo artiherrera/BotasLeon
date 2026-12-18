@@ -148,6 +148,17 @@ export default function FaqPage() {
             <p>
               Tarjetas de crédito y débito (Visa, MasterCard, Amex), Apple Pay y
               Shop Pay.
+              {/* MERCADO PAGO Y OXXO SOLO AQUÍ. Los dos cobran en pesos y no
+                  tienen caja en dólares, así que en botasleon.com esta frase
+                  prometería algo que el checkout no ofrece. Mismo criterio que
+                  la fila de logos (components/PaymentIcons.tsx). */}
+              {isMX && (
+                <>
+                  {" "}
+                  También aceptamos <strong>Mercado Pago</strong>{" "}y pago en
+                  efectivo en <strong>OXXO</strong>.
+                </>
+              )}
             </p>
 
             <h2>¿Las botas se ven igual en persona que en la foto?</h2>
@@ -296,6 +307,13 @@ export default function FaqPage() {
             <p>
               Credit and debit cards (Visa, MasterCard, Amex), Apple Pay, and
               Shop Pay.
+              {isMX && (
+                <>
+                  {" "}
+                  We also accept <strong>Mercado Pago</strong>{" "}and cash
+                  payment at <strong>OXXO</strong> stores.
+                </>
+              )}
             </p>
 
             <h2>Do the boots look the same in person as in the photos?</h2>

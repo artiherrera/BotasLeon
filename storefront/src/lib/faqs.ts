@@ -119,12 +119,24 @@ export const FAQS: FAQ[] = [
         },
       ]),
   {
+    /**
+     * MERCADO PAGO Y OXXO SOLO EN MÉXICO, y esta respuesta pesa más que las
+     * otras: de aquí sale también el JSON-LD de preguntas frecuentes, así que
+     * lo que diga puede acabar en el resultado de Google. Los dos cobran en
+     * pesos y no tienen caja en dólares; anunciarlos en botasleon.com sería
+     * prometer algo que el checkout no ofrece.
+     *
+     * OXXO llevaba desde septiembre en la fila de logos y faltaba aquí: se
+     * arregla de paso, para que la página y el buscador digan lo mismo.
+     */
     question: "¿Qué métodos de pago aceptan?",
-    answer:
-      "Tarjetas de crédito y débito (Visa, MasterCard, Amex), Apple Pay y Shop Pay.",
+    answer: isMX
+      ? "Tarjetas de crédito y débito (Visa, MasterCard, Amex), Mercado Pago, pago en efectivo en OXXO, Apple Pay y Shop Pay."
+      : "Tarjetas de crédito y débito (Visa, MasterCard, Amex), Apple Pay y Shop Pay.",
     questionEn: "What payment methods do you accept?",
-    answerEn:
-      "Credit and debit cards (Visa, MasterCard, Amex), Apple Pay, and Shop Pay.",
+    answerEn: isMX
+      ? "Credit and debit cards (Visa, MasterCard, Amex), Mercado Pago, cash payment at OXXO stores, Apple Pay, and Shop Pay."
+      : "Credit and debit cards (Visa, MasterCard, Amex), Apple Pay, and Shop Pay.",
   },
   {
     question: "¿Trabajan con distribuidores o mayoristas?",
