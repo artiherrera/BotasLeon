@@ -64,6 +64,7 @@ const nextConfig: NextConfig = {
     MP_ACCESS_TOKEN: process.env.MP_ACCESS_TOKEN ?? "",
     MP_WEBHOOK_SECRET: process.env.MP_WEBHOOK_SECRET ?? "",
     MP_ENTORNO: process.env.MP_ENTORNO ?? "prueba",
+    MP_ESCONDER_SHOPIFY: process.env.MP_ESCONDER_SHOPIFY ?? "false",
     MP_TABLA: process.env.MP_TABLA ?? "botasleon-pagos-mercadopago",
     MP_AWS_REGION: process.env.MP_AWS_REGION ?? "us-east-2",
     META_CAPI_TOKEN: process.env.META_CAPI_TOKEN ?? "",

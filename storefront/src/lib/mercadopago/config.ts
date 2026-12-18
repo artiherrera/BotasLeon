@@ -145,12 +145,23 @@ export function mostrarBotonMp(parametros?: { mp?: string | null }): boolean {
 /**
  * ¿Se esconde el botón del checkout de Shopify en México?
  *
- * SOLO con credenciales de producción. Mientras estemos probando, el botón de
- * siempre se queda donde está: es la única forma de comprar que funciona de
- * verdad, y el encargo del dueño fue expreso — "no ocultes el botón de
- * Shopify en México hasta que todo pase".
+ * ── SON DOS INTERRUPTORES, Y ANTES ERA UNO ───────────────────────────────
+ *
+ * Estaban pegados: encender producción escondía el de Shopify en el mismo
+ * movimiento. Se separaron el 2026-12-18 al salir a cobrar de verdad, y la
+ * razón es que había CLIENTES EN EL SITIO en ese momento.
+ *
+ * Pegados, la salida a producción era una apuesta a todo o nada: si algo del
+ * circuito nuevo fallaba —un webhook mal configurado, un permiso que falta—,
+ * México se quedaba sin NINGUNA forma de comprar y nadie se enteraría hasta
+ * que alguien reclamara. Por ningún pago jamás probado.
+ *
+ * Separados, el dinero real entra por Mercado Pago desde el primer minuto y
+ * el botón de siempre sigue ahí de red. Se quita cuando el primer pedido real
+ * haya entrado bien: una variable y un despliegue.
  */
-export const ESCONDER_CHECKOUT_SHOPIFY = MP_ACTIVO && MP_EN_PRODUCCION
+export const ESCONDER_CHECKOUT_SHOPIFY =
+  MP_ACTIVO && MP_EN_PRODUCCION && process.env.MP_ESCONDER_SHOPIFY === "true"
 
 /** Máximo de mensualidades sin intereses que ofrece la preferencia. */
 export const MP_MAX_MENSUALIDADES = 3

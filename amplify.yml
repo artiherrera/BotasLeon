@@ -72,6 +72,10 @@ applications:
             # prueba | produccion. En prueba el boton de Mercado Pago solo
             # lo ve quien llegue con ?mp=prueba, y el de Shopify NO se esconde.
             - echo "MP_ENTORNO=${MP_ENTORNO:-prueba}"                     >> .env.production.local
+            # Esconder el checkout de Shopify en Mexico es OTRO interruptor:
+            # solo se pone en true cuando ya entro un pedido real por Mercado
+            # Pago. Antes de eso, Shopify se queda de red.
+            - echo "MP_ESCONDER_SHOPIFY=${MP_ESCONDER_SHOPIFY:-false}"      >> .env.production.local
             - echo "MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN:-}"                 >> .env.production.local
             - echo "NEXT_PUBLIC_MP_PUBLIC_KEY=${NEXT_PUBLIC_MP_PUBLIC_KEY:-}" >> .env.production.local
             - echo "MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET:-}"             >> .env.production.local
