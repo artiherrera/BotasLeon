@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { firmaValida } from "@/lib/mercadopago/firma"
-import { consultarPago } from "@/lib/mercadopago/api"
+import { consultarOrden, consultarPago, montoCobrado, ordenPagada } from "@/lib/mercadopago/api"
 import {
   anotarPedido,
   leerIntento,
@@ -81,20 +81,41 @@ export async function POST(req: Request) {
   }
 
   try {
-    // 2. LA VERDAD SE LA PREGUNTAMOS A MERCADO PAGO.
-    const pago = await consultarPago(pagoId)
+    /**
+     * 2. LA VERDAD SE LA PREGUNTAMOS A MERCADO PAGO.
+     *
+     * El aviso puede traer un id de ORDEN (empieza por ORD) o uno de PAGO. Con
+     * la API de Orders lo normal es la orden, pero Mercado Pago también manda
+     * avisos del tema `payment`. Se atienden los dos y se acaba siempre con la
+     * ORDEN en la mano, que es la que trae `external_reference`.
+     */
+    let orden
+    if (/^ORD/i.test(pagoId)) {
+      orden = await consultarOrden(pagoId)
+    } else {
+      const pago = await consultarPago(pagoId)
+      const idOrden = pago.order?.id
+      orden = idOrden
+        ? await consultarOrden(idOrden)
+        : {
+            id: String(pago.id),
+            status: pago.status,
+            external_reference: pago.external_reference,
+            total_amount: pago.transaction_amount?.toFixed(2),
+          }
+    }
 
-    if (pago.status !== "approved") {
+    if (!ordenPagada(orden)) {
       // Pendiente (OXXO, efectivo) o rechazado. El intento ya está guardado;
       // cuando el pago se apruebe llegará otro aviso y entonces sí se crea el
       // pedido. Encargo del dueño: nada se crea antes de `approved`.
-      console.log(`[mercadopago] pago ${pagoId} en estado ${pago.status}, no se crea pedido`)
-      return NextResponse.json({ ok: true, estado: pago.status })
+      console.log(`[mercadopago] ${pagoId} en estado ${orden.status}, no se crea pedido`)
+      return NextResponse.json({ ok: true, estado: orden.status })
     }
 
-    const referencia = pago.external_reference
+    const referencia = orden.external_reference
     if (!referencia) {
-      console.error(`[mercadopago] pago ${pagoId} aprobado SIN external_reference`)
+      console.error(`[mercadopago] ${pagoId} pagado SIN external_reference`)
       return NextResponse.json({ ok: true, aviso: "sin referencia" })
     }
 
@@ -111,14 +132,23 @@ export async function POST(req: Request) {
       if (!intento) throw new Error(`no hay intento guardado para ${referencia}`)
 
       // 4. EL PEDIDO.
-      const pedido = await crearPedido({ intento, pago })
+      const pedido = await crearPedido({
+        intento,
+        pago: {
+          id: orden.id,
+          status: orden.status,
+          external_reference: referencia,
+          transaction_amount: montoCobrado(orden) ?? intento.total,
+          payment_method_id: orden.transactions?.payments?.[0]?.payment_method?.id,
+        },
+      })
       await anotarPedido(pagoId, pedido.id)
       console.log(`[mercadopago] pago ${pagoId} -> pedido ${pedido.name} (${pedido.id})`)
 
       // Marketing al final y sin poder romper nada.
       await purchaseAMeta({
         pagoId,
-        valor: pago.transaction_amount ?? intento.total,
+        valor: montoCobrado(orden) ?? intento.total,
         moneda: intento.moneda,
         correo: intento.comprador.correo,
         telefono: intento.comprador.telefono,

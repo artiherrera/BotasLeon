@@ -59,6 +59,33 @@ applications:
             - echo "NEXT_PUBLIC_KLAVIYO_PUBLIC_KEY=STeTJE"                >> .env.production.local
             # Meta Pixel ID — público por diseño (va en el <head> del sitio).
             - echo "NEXT_PUBLIC_META_PIXEL_ID=1797797374966698"           >> .env.production.local
+            # ── MERCADO PAGO (solo la rama mx la va a usar) ──────────────
+            #
+            # El cobro de México pasa por Mercado Pago Checkout Pro con la API
+            # de Orders. Las tres de abajo son SECRETAS menos la public key:
+            # sin prefijo NEXT_PUBLIC_ no llegan nunca al navegador.
+            #
+            # OJO: mientras falte CUALQUIERA de las tres (access token, secreto
+            # del webhook y token de Admin de Shopify), MP_ACTIVO queda en
+            # false y el sitio sigue cobrando por el checkout de Shopify.
+            # Eso es a propósito: así nunca hay un México sin forma de pagar.
+            - echo "MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN:-}"                 >> .env.production.local
+            - echo "NEXT_PUBLIC_MP_PUBLIC_KEY=${NEXT_PUBLIC_MP_PUBLIC_KEY:-}" >> .env.production.local
+            - echo "MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET:-}"             >> .env.production.local
+            # Admin API de Shopify: crea el pedido cuando el pago se aprueba.
+            - echo "SHOPIFY_ADMIN_ACCESS_TOKEN=${SHOPIFY_ADMIN_ACCESS_TOKEN:-}" >> .env.production.local
+            - echo "SHOPIFY_ADMIN_API_VERSION=${SHOPIFY_ADMIN_API_VERSION:-2025-01}" >> .env.production.local
+            # API de conversiones de Meta: el Purchase del servidor.
+            - echo "META_CAPI_TOKEN=${META_CAPI_TOKEN:-}"                 >> .env.production.local
+            # Tabla de DynamoDB con los intentos y el candado de idempotencia.
+            - echo "MP_TABLA=${MP_TABLA:-botasleon-pagos-mercadopago}"    >> .env.production.local
+            - echo "MP_AWS_REGION=${MP_AWS_REGION:-us-east-2}"            >> .env.production.local
+            - |
+              if [ -n "${MP_ACCESS_TOKEN:-}" ] && [ -n "${MP_WEBHOOK_SECRET:-}" ] && [ -n "${SHOPIFY_ADMIN_ACCESS_TOKEN:-}" ]; then
+                echo "=== Mercado Pago: las tres credenciales presentes -> se encendera en MX ==="
+              else
+                echo "=== Mercado Pago: faltan credenciales -> sigue el checkout de Shopify ==="
+              fi
             - echo "=== env injected ==="
             - echo "DOMAIN=$DOMAIN VERSION=$VERSION SITE_URL=$SITE_URL"
             - echo "TOKEN_length=${#TOKEN}"

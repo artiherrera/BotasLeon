@@ -2,12 +2,12 @@ import { NextResponse } from "next/server"
 import { MP_ACTIVO } from "@/lib/mercadopago/config"
 import { verificarCarrito, cuentasCuadran } from "@/lib/mercadopago/carrito"
 import { guardarIntento, type Intento } from "@/lib/mercadopago/almacen"
-import { crearPreferencia } from "@/lib/mercadopago/api"
+import { crearOrden } from "@/lib/mercadopago/api"
 import { ESTADOS_MX } from "@/lib/mercadopago/estados-mx"
 import { randomUUID } from "node:crypto"
 
 /**
- * POST /api/mercadopago/preferencia
+ * POST /api/mercadopago/orden
  *
  * Recibe el formulario y el ID del carrito, arma la preferencia de pago y
  * devuelve a dónde mandar al comprador.
@@ -116,15 +116,22 @@ export async function POST(req: Request) {
 
     const url = new URL(req.url)
     const urlBase = `${url.protocol}//${url.host}`
-    const preferencia = await crearPreferencia({
-      intento,
-      urlBase,
-      urlWebhook: `${urlBase}/api/mercadopago/webhook`,
-    })
+    /**
+     * El aviso NO se configura aquí: la API de Orders rechaza
+     * `notification_url` en el cuerpo. La URL del webhook se pone UNA VEZ en
+     * el panel de Mercado Pago, en la aplicación. Si nadie la pone, los pagos
+     * se cobran y jamás se convierten en pedidos.
+     */
+    const orden = await crearOrden({ intento, urlBase })
+    if (!orden.checkout_url) throw new Error("Mercado Pago no devolvió checkout_url")
 
-    return NextResponse.json({ init_point: preferencia.init_point, referencia: intento.referencia })
+    return NextResponse.json({
+      checkout_url: orden.checkout_url,
+      orden: orden.id,
+      referencia: intento.referencia,
+    })
   } catch (e) {
-    console.error("[mercadopago] preferencia falló:", (e as Error).message)
+    console.error("[mercadopago] creación de la orden falló:", (e as Error).message)
     return NextResponse.json(
       { error: "No pudimos iniciar el pago. Inténtalo de nuevo." },
       { status: 500 }
