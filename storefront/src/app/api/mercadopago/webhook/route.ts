@@ -1,0 +1,142 @@
+import { NextResponse } from "next/server"
+import { firmaValida } from "@/lib/mercadopago/firma"
+import { consultarPago } from "@/lib/mercadopago/api"
+import {
+  anotarPedido,
+  leerIntento,
+  pedidoDePago,
+  soltarCandado,
+  tomarCandado,
+} from "@/lib/mercadopago/almacen"
+import { crearPedido } from "@/lib/mercadopago/pedido"
+import { purchaseAMeta } from "@/lib/mercadopago/meta"
+import { MP_CONFIGURADO } from "@/lib/mercadopago/config"
+
+/**
+ * POST /api/mercadopago/webhook — el aviso de que alguien pagó.
+ *
+ * ── LA REGLA QUE MANDA SOBRE TODAS ────────────────────────────────────────
+ *
+ * UN PAGO, UN PEDIDO. Mercado Pago reintenta los avisos —si tardamos, si
+ * respondemos mal, o simplemente porque sí— y también manda varios cuando el
+ * pago cambia de estado. Dos pedidos por un cobro es un par de botas regalado.
+ *
+ * ── EL ORDEN DE LOS PASOS NO ES CASUAL ────────────────────────────────────
+ *
+ *   1. FIRMA primero. La URL es pública; sin verificar, cualquiera inventa un
+ *      pago aprobado. Es la cerradura.
+ *   2. PREGUNTAR A MERCADO PAGO, sin confiar en el cuerpo del aviso. La firma
+ *      dice quién lo mandó, no que el contenido esté al día.
+ *   3. CANDADO antes de crear nada, con escritura condicional.
+ *   4. CREAR EL PEDIDO.
+ *   5. Si la creación falla, SOLTAR EL CANDADO y devolver 500 para que Mercado
+ *      Pago reintente. Sin esto, el reintento vería el candado puesto, creería
+ *      que el pedido existe, y el cliente se quedaría pagado y sin pedido.
+ *
+ * ── QUÉ SE RESPONDE Y POR QUÉ ─────────────────────────────────────────────
+ *
+ * 200 a todo lo que no haya que reintentar —pagos pendientes, rechazados,
+ * avisos repetidos, avisos de otros temas—, porque un 500 hace que Mercado
+ * Pago vuelva a llamar cada pocos minutos durante horas. 500 SOLO cuando de
+ * verdad queremos que vuelva.
+ */
+
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+
+export async function POST(req: Request) {
+  const url = new URL(req.url)
+
+  let cuerpo: Record<string, unknown> = {}
+  try {
+    cuerpo = (await req.json()) as Record<string, unknown>
+  } catch {
+    /* Mercado Pago a veces avisa solo por query string. */
+  }
+
+  const tipo = String(cuerpo.type ?? cuerpo.topic ?? url.searchParams.get("type") ?? url.searchParams.get("topic") ?? "")
+  const datos = (cuerpo.data ?? {}) as { id?: string | number }
+  const pagoId = String(
+    datos.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? ""
+  )
+
+  // 1. LA CERRADURA.
+  const firma = firmaValida({
+    firma: req.headers.get("x-signature"),
+    requestId: req.headers.get("x-request-id"),
+    dataId: pagoId || null,
+  })
+  if (!firma.valida) {
+    console.warn(`[mercadopago] aviso rechazado: ${firma.motivo}`)
+    return NextResponse.json({ error: "firma inválida" }, { status: 401 })
+  }
+
+  // Avisos que no son de pagos (merchant_order y demás): nada que hacer.
+  if (tipo && !/payment/i.test(tipo)) return NextResponse.json({ ok: true, ignorado: tipo })
+  if (!pagoId) return NextResponse.json({ ok: true, ignorado: "sin id" })
+
+  if (!MP_CONFIGURADO) {
+    console.error("[mercadopago] aviso recibido pero faltan credenciales")
+    return NextResponse.json({ error: "no configurado" }, { status: 503 })
+  }
+
+  try {
+    // 2. LA VERDAD SE LA PREGUNTAMOS A MERCADO PAGO.
+    const pago = await consultarPago(pagoId)
+
+    if (pago.status !== "approved") {
+      // Pendiente (OXXO, efectivo) o rechazado. El intento ya está guardado;
+      // cuando el pago se apruebe llegará otro aviso y entonces sí se crea el
+      // pedido. Encargo del dueño: nada se crea antes de `approved`.
+      console.log(`[mercadopago] pago ${pagoId} en estado ${pago.status}, no se crea pedido`)
+      return NextResponse.json({ ok: true, estado: pago.status })
+    }
+
+    const referencia = pago.external_reference
+    if (!referencia) {
+      console.error(`[mercadopago] pago ${pagoId} aprobado SIN external_reference`)
+      return NextResponse.json({ ok: true, aviso: "sin referencia" })
+    }
+
+    // 3. EL CANDADO. Si no lo ganamos, otro aviso ya está en ello o ya terminó.
+    const nuestro = await tomarCandado(pagoId, referencia)
+    if (!nuestro) {
+      const yaCreado = await pedidoDePago(pagoId)
+      console.log(`[mercadopago] aviso repetido de ${pagoId}; pedido ${yaCreado ?? "en curso"}`)
+      return NextResponse.json({ ok: true, repetido: true, pedido: yaCreado })
+    }
+
+    try {
+      const intento = await leerIntento(referencia)
+      if (!intento) throw new Error(`no hay intento guardado para ${referencia}`)
+
+      // 4. EL PEDIDO.
+      const pedido = await crearPedido({ intento, pago })
+      await anotarPedido(pagoId, pedido.id)
+      console.log(`[mercadopago] pago ${pagoId} -> pedido ${pedido.name} (${pedido.id})`)
+
+      // Marketing al final y sin poder romper nada.
+      await purchaseAMeta({
+        pagoId,
+        valor: pago.transaction_amount ?? intento.total,
+        moneda: intento.moneda,
+        correo: intento.comprador.correo,
+        telefono: intento.comprador.telefono,
+        nombre: intento.comprador.nombre,
+        apellido: intento.comprador.apellido,
+        cp: intento.comprador.cp,
+        ciudad: intento.comprador.ciudad,
+      })
+
+      return NextResponse.json({ ok: true, pedido: pedido.name })
+    } catch (e) {
+      // 5. SE SUELTA EL CANDADO. Sin esto el cliente queda pagado y sin pedido.
+      await soltarCandado(pagoId)
+      throw e
+    }
+  } catch (e) {
+    console.error(`[mercadopago] fallo procesando ${pagoId}:`, (e as Error).message)
+    // 500 a propósito: queremos que Mercado Pago vuelva a avisar.
+    return NextResponse.json({ error: "fallo al procesar" }, { status: 500 })
+  }
+}
