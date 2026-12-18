@@ -71,8 +71,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "firma inválida" }, { status: 401 })
   }
 
-  // Avisos que no son de pagos (merchant_order y demás): nada que hacer.
-  if (tipo && !/payment/i.test(tipo)) return NextResponse.json({ ok: true, ignorado: tipo })
+  /**
+   * QUÉ AVISOS SE ATIENDEN.
+   *
+   * ── ESTO ESTUVO MAL Y HABRÍA COSTADO TODAS LAS VENTAS ────────────────
+   *
+   * Aquí decía `if (!/payment/i.test(tipo)) ignorar`. Con la API de Orders el
+   * aviso llega con **`type: "order"`**, así que el filtro los tiraba TODOS:
+   * el cobro entraba en Mercado Pago, el webhook respondía 200 tan contento y
+   * en Shopify no aparecía ningún pedido. Sin un solo error en ninguna parte.
+   *
+   * Lo cazó una prueba de avisos firmados a mano contra el webhook en vivo,
+   * el 2026-12-18, minutos después de encender el cobro real. No se habría
+   * visto de otra forma hasta que un cliente reclamara su par.
+   *
+   * `merchant_order` sí se ignora: es el aviso del carrito de Mercado Libre,
+   * otra cosa. Y se ignora por nombre exacto, no por contener "order".
+   */
+  const atendible = /^(order|payment)$/i.test(tipo) || /payment/i.test(tipo)
+  if (tipo && !atendible) return NextResponse.json({ ok: true, ignorado: tipo })
   if (!pagoId) return NextResponse.json({ ok: true, ignorado: "sin id" })
 
   if (!MP_CONFIGURADO) {
