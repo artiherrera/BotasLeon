@@ -15,6 +15,39 @@ type Entry = Record<Locale, string>
 export const DICTIONARY: Record<string, Entry> = {
   // ── Recuperadas del barrido i18n (se perdieron en edición paralela) ──
   "pay.aceptamos": { es: "Aceptamos", en: "We accept" },
+  /**
+   * LA LÍNEA DE MEDIOS DE PAGO, UNA POR MERCADO Y TRADUCIDA A LOS DOS IDIOMAS.
+   *
+   * El mercado elige la CLAVE y el idioma elige la traducción: son dos ejes
+   * distintos. botasleon.mx se lee también en inglés, y botasleon.com también
+   * en español —la diáspora—, así que una sola cadena por idioma mezclaría
+   * las dos tiendas y acabaría ofreciendo OXXO a quien paga en dólares.
+   */
+  "pay.lineaMx": {
+    es: "Paga con tarjeta de crédito o débito, OXXO, transferencia o saldo de Mercado Pago",
+    en: "Pay with credit or debit card, OXXO, bank transfer or your Mercado Pago balance",
+  },
+  /**
+   * SIN SHOP PAY, Y NO ES UN OLVIDO.
+   *
+   * El encargo pedía "Pay with card, Apple Pay, Shop Pay or PayPal". Medido el
+   * 2026-12-18 entrando a la pantalla de pago de verdad en LOS DOS mercados:
+   * Shop Pay no aparece en ninguno, y Shopify añade por su cuenta
+   * `skip_shop_pay=true` a la URL del checkout —tanto en MXN como en USD—. El
+   * bloque "Pago exprés" sale vacío.
+   *
+   * Anunciar un medio que la caja no ofrece es lo mismo que anunciar un
+   * descuento muerto: el cliente se entera al final. Cuando Shop Pay aparezca
+   * de verdad, se vuelve a meter en esta línea y ya.
+   *
+   * (La medición es en Chromium. Apple Pay tampoco pinta su botón exprés ahí
+   * porque eso pide Safari, pero Apple Pay SÍ figura en la lista de medios de
+   * la pantalla de pago; Shop Pay no figura en ninguna de las dos.)
+   */
+  "pay.lineaUs": {
+    es: "Paga con tarjeta, Apple Pay o PayPal",
+    en: "Pay with card, Apple Pay or PayPal",
+  },
   "pay.methodsLabel": { es: "Métodos de pago aceptados", en: "Accepted payment methods" },
   "pay.secureNote": { es: "Pago 100% seguro · Procesado por Shopify", en: "100% secure checkout · Processed by Shopify" },
   "pdp.actionsLabel": { es: "Acciones del producto", en: "Product actions" },

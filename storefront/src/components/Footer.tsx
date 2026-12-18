@@ -147,7 +147,9 @@ export function Footer() {
         {/* Los medios de pago en su propio row centrado. El texto "Procesado
             por Shopify" ya vive dentro del componente — no duplicar. */}
         <div className="contenedor pt-6 pb-4 flex justify-center">
-          <PaymentIcons className="justify-center" />
+          {/* El pie conserva el rótulo corto: es una lista de enlaces, no el
+              momento de pagar. La frase larga va en la ficha y en el carrito. */}
+          <PaymentIcons className="justify-center" texto="aceptamos" />
         </div>
       </div>
 
