@@ -32,6 +32,43 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   /**
+   * LAS VARIABLES DEL SERVIDOR SE HORNEAN EN EL BUILD, Y NO ES PEREZA.
+   *
+   * Medido en produccion el 2026-12-18: las variables de entorno de Amplify
+   * —incluso las que estan puestas a nivel de app, como SHOPIFY_STORE_DOMAIN—
+   * **no llegan al Lambda del SSR**. Existen al compilar y desaparecen
+   * despues. La primera pagina dinamica que desplegamos reventó con
+   * "Missing env: SHOPIFY_STORE_DOMAIN", y el webhook de Mercado Pago habria
+   * hecho lo mismo en silencio: pagos cobrados y ningun pedido creado.
+   *
+   * Con `env`, Next sustituye cada `process.env.X` por su valor al compilar,
+   * asi que el codigo del servidor lo lleva dentro y no depende del entorno
+   * del Lambda.
+   *
+   * ¿SE FILTRA ALGUN SECRETO AL NAVEGADOR? No. La sustitucion solo ocurre
+   * donde el codigo escribe `process.env.X`, y eso solo pasa en modulos de
+   * servidor; los paquetes del navegador no los mencionan. Ademas
+   * lib/mercadopago/config.ts lleva `server-only`, que hace FALLAR el build
+   * si algun dia un componente de cliente lo importa por error.
+   *
+   * CONSECUENCIA QUE HAY QUE SABER: rotar un secreto exige REDESPLEGAR. En
+   * este proyecto eso ya era cierto para todo lo demas.
+   */
+  env: {
+    SHOPIFY_STORE_DOMAIN: process.env.SHOPIFY_STORE_DOMAIN ?? "",
+    SHOPIFY_STOREFRONT_ACCESS_TOKEN: process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN ?? "",
+    SHOPIFY_API_VERSION: process.env.SHOPIFY_API_VERSION ?? "2025-01",
+    SHOPIFY_ADMIN_API_VERSION: process.env.SHOPIFY_ADMIN_API_VERSION ?? "2025-01",
+    SHOPIFY_CLIENT_ID: process.env.SHOPIFY_CLIENT_ID ?? "",
+    SHOPIFY_CLIENT_SECRET: process.env.SHOPIFY_CLIENT_SECRET ?? "",
+    MP_ACCESS_TOKEN: process.env.MP_ACCESS_TOKEN ?? "",
+    MP_WEBHOOK_SECRET: process.env.MP_WEBHOOK_SECRET ?? "",
+    MP_ENTORNO: process.env.MP_ENTORNO ?? "prueba",
+    MP_TABLA: process.env.MP_TABLA ?? "botasleon-pagos-mercadopago",
+    MP_AWS_REGION: process.env.MP_AWS_REGION ?? "us-east-2",
+    META_CAPI_TOKEN: process.env.META_CAPI_TOKEN ?? "",
+  },
+  /**
    * Carpeta de salida del build. Por defecto `.next`, como siempre.
    *
    * Se puede cambiar con NEXT_DIST_DIR para tener DOS builds a la vez en la

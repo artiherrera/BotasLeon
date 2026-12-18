@@ -76,7 +76,10 @@ applications:
             - echo "NEXT_PUBLIC_MP_PUBLIC_KEY=${NEXT_PUBLIC_MP_PUBLIC_KEY:-}" >> .env.production.local
             - echo "MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET:-}"             >> .env.production.local
             # Admin API de Shopify: crea el pedido cuando el pago se aprueba.
-            - echo "SHOPIFY_ADMIN_ACCESS_TOKEN=${SHOPIFY_ADMIN_ACCESS_TOKEN:-}" >> .env.production.local
+            # La app del Dev Dashboard NO da un token fijo; se canjea uno de
+            # 24 h con estas dos. Ver lib/shopify/admin-token.ts.
+            - echo "SHOPIFY_CLIENT_ID=${SHOPIFY_CLIENT_ID:-}"               >> .env.production.local
+            - echo "SHOPIFY_CLIENT_SECRET=${SHOPIFY_CLIENT_SECRET:-}"       >> .env.production.local
             - echo "SHOPIFY_ADMIN_API_VERSION=${SHOPIFY_ADMIN_API_VERSION:-2025-01}" >> .env.production.local
             # API de conversiones de Meta: el Purchase del servidor.
             - echo "META_CAPI_TOKEN=${META_CAPI_TOKEN:-}"                 >> .env.production.local
@@ -84,7 +87,7 @@ applications:
             - echo "MP_TABLA=${MP_TABLA:-botasleon-pagos-mercadopago}"    >> .env.production.local
             - echo "MP_AWS_REGION=${MP_AWS_REGION:-us-east-2}"            >> .env.production.local
             - |
-              if [ -n "${MP_ACCESS_TOKEN:-}" ] && [ -n "${MP_WEBHOOK_SECRET:-}" ] && [ -n "${SHOPIFY_ADMIN_ACCESS_TOKEN:-}" ]; then
+              if [ -n "${MP_ACCESS_TOKEN:-}" ] && [ -n "${MP_WEBHOOK_SECRET:-}" ] && [ -n "${SHOPIFY_CLIENT_ID:-}" ] && [ -n "${SHOPIFY_CLIENT_SECRET:-}" ]; then
                 echo "=== Mercado Pago: las tres credenciales presentes -> se encendera en MX ==="
               else
                 echo "=== Mercado Pago: faltan credenciales -> sigue el checkout de Shopify ==="

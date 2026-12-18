@@ -1,9 +1,5 @@
-import {
-  ETIQUETA_PEDIDO,
-  ETIQUETA_SIN_EXISTENCIA,
-  MP_MONEDA,
-  SHOPIFY_ADMIN_TOKEN,
-} from "./config"
+import { ETIQUETA_PEDIDO, ETIQUETA_SIN_EXISTENCIA, MP_MONEDA } from "./config"
+import { tokenAdmin } from "@/lib/shopify/admin-token"
 import { ESTADOS_MX } from "./estados-mx"
 import type { Intento } from "./almacen"
 import type { PagoMP } from "./api"
@@ -40,12 +36,13 @@ const VERSION = process.env.SHOPIFY_ADMIN_API_VERSION || "2025-01"
 type RespuestaAdmin<T> = { data?: T; errors?: { message: string }[] }
 
 async function admin<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  if (!SHOPIFY_ADMIN_TOKEN) throw new Error("sin SHOPIFY_ADMIN_ACCESS_TOKEN")
+  // El token dura 24 h y se renueva solo. Ver lib/shopify/admin-token.ts.
+  const token = await tokenAdmin()
   const res = await fetch(`https://${DOMINIO}/admin/api/${VERSION}/graphql.json`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Shopify-Access-Token": SHOPIFY_ADMIN_TOKEN,
+      "X-Shopify-Access-Token": token,
     },
     cache: "no-store",
     body: JSON.stringify({ query, variables }),

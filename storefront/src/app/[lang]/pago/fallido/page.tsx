@@ -16,7 +16,18 @@ import { pageMetadata } from "@/lib/seo"
  * vuelva, bastaria con que el cliente cerrara la pestaña —o pagara en OXXO y
  * se fuera— para perder la venta.
  */
-export const dynamic = "force-dynamic"
+/**
+ * ESTATICA A PROPOSITO, y esto costo un 500 en produccion el 2026-12-18.
+ *
+ * Con `force-dynamic` la pagina se renderiza en el Lambda, y alli el cliente
+ * de Shopify revienta al evaluarse: "Missing env: SHOPIFY_STORE_DOMAIN". Las
+ * variables de Amplify existen al COMPILAR y NO llegan al servidor en tiempo
+ * de ejecucion — medido, no supuesto.
+ *
+ * Y dinamica no hace falta: aqui nada depende de la peticion. El formulario
+ * es de cliente y el interruptor se resuelve al compilar. El layout ya
+ * pre-genera `es` y `en` con generateStaticParams.
+ */
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params

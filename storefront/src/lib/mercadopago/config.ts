@@ -1,3 +1,5 @@
+import "server-only"
+
 import { isMX } from "@/lib/market"
 
 /**
@@ -60,8 +62,13 @@ export const MP_PUBLIC_KEY = process.env.NEXT_PUBLIC_MP_PUBLIC_KEY ?? ""
  */
 export const MP_WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET ?? ""
 
-/** Token de la Admin API de Shopify, con write_orders y write_inventory. SECRETO. */
-export const SHOPIFY_ADMIN_TOKEN = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN ?? ""
+/**
+ * Credenciales de la app de Admin ("Botas Leon Pedidos MP", Dev Dashboard).
+ * NO hay token fijo: se canjea uno de 24 h. Ver lib/shopify/admin-token.ts.
+ * SECRETAS las dos.
+ */
+export const SHOPIFY_CLIENT_ID = process.env.SHOPIFY_CLIENT_ID ?? ""
+export const SHOPIFY_CLIENT_SECRET = process.env.SHOPIFY_CLIENT_SECRET ?? ""
 
 /** Token de la API de conversiones de Meta, para el Purchase del servidor. SECRETO. */
 export const META_CAPI_TOKEN = process.env.META_CAPI_TOKEN ?? ""
@@ -82,7 +89,9 @@ export const AWS_REGION = process.env.MP_AWS_REGION ?? process.env.NEXT_PUBLIC_A
  * pedido deja al cliente pagado y sin botas, que es el peor de los dos
  * fallos. Mejor no cobrar.
  */
-export const MP_CONFIGURADO = Boolean(MP_ACCESS_TOKEN && MP_WEBHOOK_SECRET && SHOPIFY_ADMIN_TOKEN)
+export const MP_CONFIGURADO = Boolean(
+  MP_ACCESS_TOKEN && MP_WEBHOOK_SECRET && SHOPIFY_CLIENT_ID && SHOPIFY_CLIENT_SECRET
+)
 
 /**
  * ENTORNO: "prueba" (por defecto) o "produccion".
