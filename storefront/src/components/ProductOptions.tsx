@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
+import { BotonMercadoPago } from "@/components/BotonMercadoPago"
+import { useMercadoPago } from "@/lib/mercadopago/contexto"
 import { createPortal } from "react-dom"
 import Image from "next/image"
 import { useCart } from "./CartProvider"
@@ -78,6 +80,7 @@ export function ProductOptions({
 }) {
   const t = useT()
   const { addItem, addItems, buyNow, buyNowVarios, isPending } = useCart()
+  const { esconderShopify: mpEsconde } = useMercadoPago()
   const { selection, setOption, activeVariant } = usePDPVariant()
 
   // Handle del metaobject "Sexo objetivo" — para conversión MX→US.
@@ -493,9 +496,11 @@ export function ProductOptions({
             {formatMoney(price.amount, price.currencyCode)}
           </p>
         </div>
+        {/* Mismo criterio que arriba: si Mexico cobra por Mercado Pago, esta
+            barra no puede ser la puerta de atras al checkout de Shopify. */}
         <button
           type="button"
-          onClick={handleBuyNow}
+          onClick={mpEsconde ? handleAdd : handleBuyNow}
           disabled={ctaDisabled}
           aria-busy={isPending}
           aria-label={buyLabel}
@@ -732,17 +737,28 @@ export function ProductOptions({
           comprar, que ahora es el principal: la barra que aparece al perderlo
           de vista ofrece justo esa acción. La lógica de los dos (guardia de
           talla, talla como atributo de línea) no cambia. */}
+      {/* "Comprar ahora" va DERECHO al checkout de Shopify, asi que
+          desaparece cuando Mexico cobra por Mercado Pago — encargo del dueño:
+          alli el unico boton de pago debe ser el de Mercado Pago. Mientras se
+          prueba (credenciales de prueba) NO se esconde: es la unica forma de
+          comprar que cobra de verdad. */}
+      {!mpEsconde && (
+        <button
+          ref={ctaRef}
+          type="button"
+          onClick={handleBuyNow}
+          disabled={ctaDisabled}
+          aria-busy={isPending}
+          className="btn w-full"
+        >
+          {buyLabel}
+        </button>
+      )}
+      {/* El observador de la barra pegajosa se cuelga de "Comprar ahora"; si
+          ese boton no se pinta (Mexico cobrando por Mercado Pago), se cuelga
+          de este, o la barra del movil no apareceria nunca. */}
       <button
-        ref={ctaRef}
-        type="button"
-        onClick={handleBuyNow}
-        disabled={ctaDisabled}
-        aria-busy={isPending}
-        className="btn w-full"
-      >
-        {buyLabel}
-      </button>
-      <button
+        ref={mpEsconde ? ctaRef : undefined}
         type="button"
         onClick={handleAdd}
         disabled={ctaDisabled}
@@ -754,6 +770,9 @@ export function ProductOptions({
 
       {/* Los medios de pago, pegados a los botones: es el momento en que el
           comprador se pregunta si esta tienda cobra de verdad. */}
+      {/* MERCADO PAGO. Lleva a /pago/datos, que recoge la direccion y de ahi
+          al cobro. En pruebas solo aparece con ?mp=prueba. */}
+      <BotonMercadoPago className="mt-3" />
       <PaymentIcons className="mt-3" />
 
       {mounted ? createPortal(stickyBar, document.body) : null}

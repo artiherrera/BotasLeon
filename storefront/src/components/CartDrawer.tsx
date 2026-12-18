@@ -20,6 +20,8 @@ import { ResumenPago } from "@/components/ResumenPago"
 import { RecentlyViewed } from "@/components/RecentlyViewed"
 import { SugerenciaCinto } from "@/components/SugerenciaCinto"
 import { checkoutHref } from "@/lib/checkout"
+import { BotonMercadoPago } from "@/components/BotonMercadoPago"
+import { useMercadoPago } from "@/lib/mercadopago/contexto"
 import {
   esCodigoDelSitio,
   faltaCodigoCinto,
@@ -56,6 +58,7 @@ export function CartDrawer() {
     applyDiscount,
     removeDiscount,
   } = useCart()
+  const { esconderShopify } = useMercadoPago()
   const t = useT()
   const sizeBlocked = missingSizeLines(cart).length > 0 // sin talla no se puede surtir
   // Sin Tax ID no cruza la aduana de EE.UU.: obligatorio desde el 2026-10-12.
@@ -584,7 +587,8 @@ export function CartDrawer() {
               {/* Los medios de pago, junto a Pagar. */}
               <PaymentIcons className="mb-3 justify-center" />
 
-              {cart?.checkoutUrl ? (
+              <BotonMercadoPago className="mb-3" />
+              {cart?.checkoutUrl && !esconderShopify ? (
                 sizeBlocked || aduanaBloquea ? (
                   <>
                     <button

@@ -12,6 +12,8 @@ import { useLocale, useT } from "@/lib/i18n/context"
 import { isMX } from "@/lib/market"
 import { FreeShippingProgress } from "@/components/FreeShippingProgress"
 import { checkoutHref } from "@/lib/checkout"
+import { BotonMercadoPago } from "@/components/BotonMercadoPago"
+import { useMercadoPago } from "@/lib/mercadopago/contexto"
 import { CartLineSize } from "@/components/CartLineSize"
 import { SIZE_ATTR, isDefaultOption, missingSizeLines } from "@/lib/cart/line-size"
 import { formatMoney } from "@/lib/utils"
@@ -38,6 +40,7 @@ import { faltaCodigoCinto, sincronizarCintoEnServidor } from "@/lib/cinto-mitad/
 
 export default function CartPage() {
   const { cart, ready, isPending, updateLine, removeLine, showToast } = useCart()
+  const { esconderShopify } = useMercadoPago()
   const { locale } = useLocale()
   const t = useT()
   const sizeBlocked = missingSizeLines(cart).length > 0 // sin talla no se puede surtir
@@ -385,7 +388,12 @@ export default function CartPage() {
                 />
               )}
 
-              {cart?.checkoutUrl ? (
+              {/* MERCADO PAGO. Con credenciales de prueba solo lo ve quien
+                  llegue con ?mp=prueba; con las de produccion, todo el mundo.
+                  Ver lib/mercadopago/contexto.tsx. */}
+              <BotonMercadoPago className="mb-3" />
+
+              {cart?.checkoutUrl && !esconderShopify ? (
                 sizeBlocked || aduanaBloquea ? (
                   <>
                     <button

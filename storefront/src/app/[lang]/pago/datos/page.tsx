@@ -1,0 +1,64 @@
+import { Header } from "@/components/Header"
+import { Footer } from "@/components/Footer"
+import { T } from "@/components/T"
+import { FormularioMercadoPago } from "@/components/FormularioMercadoPago"
+import { MP_ACTIVO } from "@/lib/mercadopago/config"
+import { LocalizedLink as Link } from "@/components/LocalizedLink"
+import { pageMetadata } from "@/lib/seo"
+
+/**
+ * /pago/datos — la dirección de envío, antes de ir a Mercado Pago.
+ *
+ * NOINDEX. Es un paso de compra, no una página de catálogo: no tiene nada que
+ * hacer en Google y aparecer ahí solo traería gente a un formulario sin
+ * carrito detrás.
+ *
+ * Si el cobro por Mercado Pago no está encendido, esta página no inventa nada:
+ * dice que no está disponible y manda de vuelta al carrito, que es donde sí
+ * se puede pagar.
+ */
+export const dynamic = "force-dynamic"
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params
+  return pageMetadata({
+    locale: lang,
+    path: "/pago/datos",
+    noindex: true,
+    title: lang === "en" ? "Shipping details" : "Datos de envío",
+    description: "",
+  })
+}
+
+export default function PagoDatosPage() {
+  return (
+    <>
+      <Header />
+      <main id="contenido" tabIndex={-1} className="flex-1">
+        <div className="contenedor seccion max-w-xl">
+          <h1 className="titulo-seccion mb-2">
+            <T k="mp.datosTitulo" />
+          </h1>
+          {MP_ACTIVO ? (
+            <>
+              <p className="nota mb-6">
+                <T k="mp.datosBajada" />
+              </p>
+              <FormularioMercadoPago />
+            </>
+          ) : (
+            <>
+              <p className="nota mb-6">
+                <T k="mp.falloGenerico" />
+              </p>
+              <Link href="/cart" className="btn">
+                <T k="mp.volverCarrito" />
+              </Link>
+            </>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </>
+  )
+}

@@ -15,6 +15,8 @@ import { getPopup, hayCombos } from "@/lib/shopify"
 import { notFound } from "next/navigation"
 import { LocaleProvider } from "@/lib/i18n/context"
 import { OfertasProvider } from "@/lib/ofertas/contexto"
+import { MercadoPagoProvider } from "@/lib/mercadopago/contexto"
+import { MP_ACTIVO, MP_ENTORNO, ESCONDER_CHECKOUT_SHOPIFY } from "@/lib/mercadopago/config"
 import { CatalogoProvider } from "@/lib/catalogo/contexto"
 import { descuentoMaximo } from "@/lib/ofertas/datos"
 import { LOCALES, isLocale, type Locale } from "@/lib/i18n/config"
@@ -227,6 +229,16 @@ export default async function RootLayout({
               a la barra y al cintillo, que son de cliente. Ver el porqué en
               lib/ofertas/contexto.tsx: un dato que cambia en cada build no
               puede viajar como código generado. */}
+          {/* Mercado Pago, repartido como DATO y no importado: sus banderas
+              salen de variables secretas que no llegan al navegador. Ver
+              lib/mercadopago/contexto.tsx. */}
+          <MercadoPagoProvider
+            estado={{
+              activo: MP_ACTIVO,
+              esconderShopify: ESCONDER_CHECKOUT_SHOPIFY,
+              entorno: MP_ENTORNO,
+            }}
+          >
           <OfertasProvider maximo={descuentoMaximo()}>
           <CatalogoProvider hayCombos={conCombos}>
           {children}
@@ -235,6 +247,7 @@ export default async function RootLayout({
           <MiniCarrito />
           </CatalogoProvider>
           </OfertasProvider>
+          </MercadoPagoProvider>
         </CartProvider>
         <CookiesBanner />
 
