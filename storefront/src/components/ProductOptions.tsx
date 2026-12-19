@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 import { BotonMercadoPago } from "@/components/BotonMercadoPago"
-import { useMercadoPago } from "@/lib/mercadopago/contexto"
+import { useMercadoPago, useMercadoPagoPublico } from "@/lib/mercadopago/contexto"
 import { createPortal } from "react-dom"
 import Image from "next/image"
 import { useCart } from "./CartProvider"
@@ -79,8 +79,10 @@ export function ProductOptions({
   cintosPromo?: Pieza[]
 }) {
   const t = useT()
-  const { addItem, addItems, buyNow, buyNowVarios, isPending } = useCart()
+  const { addItem, addItems, buyNow, buyNowVarios, isPending, itemCount } = useCart()
   const { esconderShopify: mpEsconde } = useMercadoPago()
+  // Mercado Pago cobrando Y a la vista del público (ver contexto.tsx).
+  const mpCobra = useMercadoPagoPublico()
   const { selection, setOption, activeVariant } = usePDPVariant()
 
   // Handle del metaobject "Sexo objetivo" — para conversión MX→US.
@@ -390,6 +392,31 @@ export function ProductOptions({
         ? t("card.soldOut")
         : t("pdp.addToCart")
 
+  /* LA BARRA DEL MÓVIL NO PUEDE SALTARSE EL CARRITO.
+   *
+   * Lo reportó el dueño el 2026-12-19 así: «no funciona el carrito de compras,
+   * ahora solo dice comprar ahora». El carrito funcionaba; el problema era
+   * esta barra. En un teléfono, al bajar en la ficha, es lo ÚNICO que queda
+   * encima de la navegación, y su botón «Comprar ahora» hace dos cosas que
+   * nadie espera de la única acción visible en pantalla:
+   *
+   *   · NO usa el carrito. `buyNow` arma un carrito nuevo y desechable con
+   *     solo el par de esta ficha. Quien ya llevaba tres botas dentro y toca
+   *     ahí paga UNA, y las otras dos se le quedan guardadas sin aviso.
+   *   · Va derecho al checkout de Shopify, o sea que en México es la puerta
+   *     de atrás al cobro que se supone que hace Mercado Pago.
+   *
+   * Con Mercado Pago vivo, entonces, la barra agrega al carrito —y cuando ya
+   * hay algo dentro se quita y deja salir al minicarrito, que sí habla del
+   * carrito de verdad (ver MiniCarrito: las dos condiciones son la misma y
+   * salen del mismo contexto, así que nunca se encinan).
+   *
+   * Donde Mercado Pago no cobra (el sitio en dólares) la barra se queda como
+   * estaba: ahí «Comprar ahora» es el camino corto de siempre y no hay otra
+   * caja con la que competir. */
+  const barraAgrega = mpCobra || mpEsconde
+  const barraCedeAlCarrito = mpCobra && itemCount > 0
+
   const stickyCtaLabel = agotado
     ? t("card.soldOut")
     : sizeNudge
@@ -402,7 +429,11 @@ export function ProductOptions({
         ? t("pdp.unavailable")
         : !isAvailable
           ? t("card.soldOut")
-          : t("pdp.buyNow")
+          : barraAgrega
+            ? justAdded
+              ? t("pdp.added")
+              : t("pdp.agregarCorto")
+            : t("pdp.buyNow")
 
   // El botón se deshabilita solo cuando NO falta talla y aun así no se puede
   // comprar (agotado / combinación inexistente). Si falta talla lo dejamos
@@ -496,14 +527,18 @@ export function ProductOptions({
             {formatMoney(price.amount, price.currencyCode)}
           </p>
         </div>
-        {/* Mismo criterio que arriba: si Mexico cobra por Mercado Pago, esta
-            barra no puede ser la puerta de atras al checkout de Shopify. */}
+        {/* Ver `barraAgrega` arriba: con Mercado Pago vivo esta barra agrega
+            al carrito; el atajo al checkout de Shopify era un cobro por fuera
+            del carrito Y por fuera de Mercado Pago. */}
         <button
           type="button"
-          onClick={mpEsconde ? handleAdd : handleBuyNow}
+          onClick={barraAgrega ? handleAdd : handleBuyNow}
           disabled={ctaDisabled}
           aria-busy={isPending}
-          aria-label={buyLabel}
+          /* El rótulo que lee un lector de pantalla tiene que ser el mismo
+             que el de la pantalla: decía "Comprar ahora" sobre un botón que
+             ya agregaba al carrito. */
+          aria-label={barraAgrega ? t("pdp.addToCart") : buyLabel}
           className="btn whitespace-nowrap"
         >
           {stickyCtaLabel}
@@ -775,7 +810,7 @@ export function ProductOptions({
       <BotonMercadoPago className="mt-3" />
       <PaymentIcons className="mt-3" />
 
-      {mounted ? createPortal(stickyBar, document.body) : null}
+      {mounted && !barraCedeAlCarrito ? createPortal(stickyBar, document.body) : null}
     </div>
   )
 }

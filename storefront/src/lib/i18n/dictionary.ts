@@ -17,6 +17,9 @@ export const DICTIONARY: Record<string, Entry> = {
   "pay.aceptamos": { es: "Aceptamos", en: "We accept" },
   /* ── Pago por Mercado Pago (solo México) ──────────────────────────── */
   "mp.boton": { es: "Pagar con Mercado Pago", en: "Pay with Mercado Pago" },
+  // Mismo botón, en la barra flotante del carrito, donde compite con "Ver
+  // carrito" y con el total: la frase entera no cabe en 390px.
+  "mp.botonCorto": { es: "Mercado Pago", en: "Mercado Pago" },
   "mp.datosTitulo": { es: "¿A dónde te la mandamos?", en: "Where do we ship it?" },
   "mp.resumen": { es: "Tu pedido", en: "Your order" },
   "mp.tusDatos": { es: "Tus datos", en: "Your details" },
@@ -113,6 +116,9 @@ export const DICTIONARY: Record<string, Entry> = {
   "cart.keepShopping": { es: "Seguir comprando", en: "Keep shopping" },
   "pdp.available": { es: "Disponible", en: "In stock" },
   "pdp.chooseSize": { es: "Elige talla", en: "Choose size" },
+  // Rótulo corto para la barra pegajosa del móvil: junto a la foto, el
+  // nombre y el precio, "Agregar al carrito" deja al nombre en 120px.
+  "pdp.agregarCorto": { es: "Agregar", en: "Add" },
   "pdp.comboUnavailable": { es: "Combinación no disponible", en: "Combination unavailable" },
   "pdp.selectSize": { es: "Selecciona tu talla", en: "Select your size" },
   "pdp.shippingNote": { es: "Envío a todo Estados Unidos", en: "Ships anywhere in the USA" },

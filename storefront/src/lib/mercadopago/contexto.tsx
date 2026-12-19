@@ -37,3 +37,26 @@ export function MercadoPagoProvider({ estado, children }: { estado: Estado; chil
 export function useMercadoPago(): Estado {
   return useContext(Ctx)
 }
+
+/**
+ * ¿Mercado Pago cobra de verdad Y el público lo está viendo?
+ *
+ * `activo` solo dice que hay credenciales. Con las de PRUEBA, el botón de
+ * Mercado Pago no se le pinta a nadie salvo a quien llegue con `?mp=prueba`
+ * (ver BotonMercadoPago), porque esas credenciales viven en la misma rama que
+ * sirve botasleon.mx de verdad y un cliente real acabaría en un checkout que
+ * no cobra.
+ *
+ * Así que todo lo que se reacomode ALREDEDOR de ese botón —la barra del móvil
+ * en la ficha, el botón de la barra flotante— tiene que preguntar por esto y
+ * no por `activo` a secas. Si no, en pruebas el sitio quitaría sus caminos de
+ * pago para dejarle el sitio a un botón que nadie ve: una tienda sin caja.
+ *
+ * El precio es que durante una prueba con `?mp=prueba` esas dos barras siguen
+ * apuntando al checkout de Shopify. Da igual: lo que se prueba es el cobro,
+ * y el botón de Mercado Pago sí está donde tiene que estar.
+ */
+export function useMercadoPagoPublico(): boolean {
+  const { activo, entorno } = useMercadoPago()
+  return activo && entorno === "produccion"
+}
