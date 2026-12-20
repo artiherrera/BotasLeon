@@ -21,7 +21,7 @@ import { RecentlyViewed } from "@/components/RecentlyViewed"
 import { SugerenciaCinto } from "@/components/SugerenciaCinto"
 import { checkoutHref } from "@/lib/checkout"
 import { BotonMercadoPago } from "@/components/BotonMercadoPago"
-import { useMercadoPago } from "@/lib/mercadopago/contexto"
+import { useMercadoPago, useMercadoPagoPublico } from "@/lib/mercadopago/contexto"
 import {
   esCodigoDelSitio,
   faltaCodigoCinto,
@@ -59,6 +59,7 @@ export function CartDrawer() {
     removeDiscount,
   } = useCart()
   const { esconderShopify } = useMercadoPago()
+  const mpCobra = useMercadoPagoPublico()
   const t = useT()
   const sizeBlocked = missingSizeLines(cart).length > 0 // sin talla no se puede surtir
   // Sin Tax ID no cruza la aduana de EE.UU.: obligatorio desde el 2026-10-12.
@@ -587,7 +588,7 @@ export function CartDrawer() {
               {/* Los medios de pago, junto a Pagar. */}
               <PaymentIcons className="mb-3 justify-center" />
 
-              <BotonMercadoPago className="mb-3" />
+              <BotonMercadoPago className="mb-3 h-14 text-[1.0625rem]" />
               {cart?.checkoutUrl && !esconderShopify ? (
                 sizeBlocked || aduanaBloquea ? (
                   <>
@@ -620,10 +621,16 @@ export function CartDrawer() {
                     )}
                   </>
                 ) : (
+                  /* DOS CAJAS, Y UNA MANDA.
+                      Las dos estaban en tinta negra y del mismo tamaño: dos
+                      botones idénticos uno encima de otro no son una elección,
+                      son una duda. Mercado Pago queda en tinta —es la caja que
+                      el dueño quiere primero en México— y esta en contorno. No
+                      se esconde ni se mueve: sigue aquí, se ve y se toca. */
                   <a
                     href={withDiscount(checkoutHref(cart.checkoutUrl))}
                     onClick={alPagar}
-                    className="btn h-14 w-full text-[1.0625rem]"
+                    className={`btn h-14 w-full text-[1.0625rem] ${mpCobra ? "btn-sec" : ""}`}
                   >
                     {t("cart.checkout")}
                   </a>

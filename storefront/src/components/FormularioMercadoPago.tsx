@@ -4,6 +4,8 @@ import Image from "next/image"
 import { useState } from "react"
 import { useCart } from "@/components/CartProvider"
 import { PaymentIcons } from "@/components/PaymentIcons"
+import { LogoMercadoPago } from "@/components/LogoMercadoPago"
+import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { T } from "@/components/T"
 import { useLocale } from "@/lib/i18n/context"
 import { NOMBRES_ESTADOS } from "@/lib/mercadopago/estados-mx"
@@ -59,6 +61,20 @@ const VACIO: Campos = {
 }
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+/** Candado. Dibujado y no emoji: un 🔒 cambia de cara en cada teléfono. */
+function Candado({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      aria-hidden="true" className={`shrink-0 ${className}`}
+    >
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  )
+}
 const ROJO = "#C8102E"
 
 export function FormularioMercadoPago() {
@@ -165,16 +181,35 @@ export function FormularioMercadoPago() {
   )
 
   return (
-    <div className="grid gap-10 lg:grid-cols-5 lg:gap-12">
+    /* `min-w-0` EN LOS DOS HIJOS, Y NO ES ADORNO: sin eso la pantalla de
+       pago se salia por la derecha en un telefono —444px de contenido en 390
+       de pantalla, con el total cortado en "$5,759.2…"—. Un hijo de rejilla
+       trae `min-width:auto`, asi que no se encoge por debajo del ancho
+       minimo de su contenido y estira la columna entera. Medido en vivo el
+       2026-12-20. */
+    <div className="grid gap-6 lg:grid-cols-5 lg:items-start lg:gap-8">
       {/* ── EL RESUMEN ────────────────────────────────────────────────────
           En el teléfono va ARRIBA: ver qué se compra antes de empezar a
           teclear es lo que hace que la gente teclee. En escritorio va a la
           derecha y se queda pegado al bajar. */}
-      <aside className="lg:order-2 lg:col-span-2">
-        <div className="border border-border bg-plate p-5 lg:sticky lg:top-28">
-          <h2 className="display-s mb-4">
-            <T k="mp.resumen" />
-          </h2>
+      <aside className="min-w-0 lg:order-2 lg:col-span-2">
+        <div className="border border-border bg-bg p-5 lg:sticky lg:top-8">
+          {/* "Revisa tu pedido" y no "Tu pedido": aqui el titulo tiene un
+              trabajo —pedirle al comprador que confirme la TALLA antes de
+              pagar, no despues—. Y al lado, la unica puerta de vuelta:
+              cambiar el pedido. Sin ella, quien ve una talla mal solo puede
+              cerrar la pestaña. */}
+          <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-border pb-3">
+            <h2 className="display-s">
+              <T k="mp.revisaPedido" />
+            </h2>
+            <Link
+              href="/cart"
+              className="nota shrink-0 underline underline-offset-4 hover:text-text"
+            >
+              <T k="mp.editarCarrito" />
+            </Link>
+          </div>
 
           <ul className="m-0 list-none space-y-4 p-0">
             {cart.lines.map((l) => {
@@ -194,7 +229,10 @@ export function FormularioMercadoPago() {
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="nombre-producto truncate text-text">{l.merchandise.product.title}</p>
+                    {/* Dos renglones, no puntos suspensivos. En el teléfono salía "El
+                        Pantanal en Panz…" y esta tarjeta existe justo para que el
+                        comprador confirme QUÉ está pagando. */}
+                    <p className="nombre-producto text-text line-clamp-2">{l.merchandise.product.title}</p>
                     {talla && (
                       <p className="nota mt-0.5">
                         <T k="mp.talla" /> {talla}
@@ -237,11 +275,18 @@ export function FormularioMercadoPago() {
       </aside>
 
       {/* ── EL FORMULARIO ─────────────────────────────────────────────── */}
-      <form onSubmit={enviar} noValidate className="lg:order-1 lg:col-span-3">
-        <section className="mb-9">
+      <form
+        onSubmit={enviar}
+        noValidate
+        className="min-w-0 border border-border bg-bg p-5 sm:p-7 lg:order-1 lg:col-span-3"
+      >
+        <section className="mb-8">
           {bloque("1", t("mp.tusDatos"))}
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            {/* Lado a lado TAMBIÉN en el teléfono. Son cuatro campos de dos
+                palabras; apilados sumaban cuatro pantallazos de formulario, y
+                cada renglón de más es gente que abandona a medio llenar. */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {campo("nombre", t("mp.nombre"), { autoComplete: "given-name" })}
               {campo("apellido", t("mp.apellido"), { autoComplete: "family-name" })}
             </div>
@@ -255,7 +300,7 @@ export function FormularioMercadoPago() {
           <div className="space-y-4">
             {campo("calle", t("mp.calle"), { autoComplete: "address-line1" })}
             {campo("colonia", t("mp.colonia"), { autoComplete: "address-line2" })}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {campo("cp", t("mp.cp"), { inputMode: "numeric", maxLength: 5, autoComplete: "postal-code" })}
               {campo("ciudad", t("mp.ciudad"), { autoComplete: "address-level2" })}
             </div>
@@ -293,13 +338,28 @@ export function FormularioMercadoPago() {
           </p>
         )}
 
-        <button type="submit" disabled={enviando} className="btn w-full">
+        {/* EL BOTON DICE A DONDE VA, con el logotipo al lado. Un boton negro
+            que solo dice "Continuar al pago" obliga a recordar en que caja
+            estas; con la marca puesta, la siguiente pantalla —que es de
+            Mercado Pago y no nuestra— deja de ser una sorpresa. */}
+        <button type="submit" disabled={enviando} className="btn h-14 w-full text-[1.0625rem]">
           {enviando ? t("mp.yendo") : t("mp.irAPagar")}
+          {!enviando && <LogoMercadoPago className="ml-1 h-5 w-[30px]" />}
         </button>
-        <p className="nota mt-3 text-center">{t("mp.seguro")}</p>
-        {/* Los logos aquí no son adorno: es el instante en que el comprador se
-            pregunta si esta tienda cobra de verdad. */}
-        <PaymentIcons className="mt-4 justify-center" texto="aceptamos" />
+
+        {/* LA CONFIANZA, COMO BLOQUE Y NO COMO LETRA CHICA GRIS.
+            Antes esto eran dos renglones de 12px flotando bajo el boton. Es
+            justo el momento en que alguien se pregunta si esta tienda cobra
+            de verdad, y la respuesta merece su sitio: que no guardamos la
+            tarjeta, quien cobra, y con que se puede pagar. */}
+        <div className="mt-5 space-y-2.5 border-t border-border pt-5">
+          <p className="nota flex items-start gap-2 text-text">
+            <Candado className="mt-[3px]" />
+            <span>{t("mp.protegido")}</span>
+          </p>
+          <p className="nota">{t("mp.yTeLlevamos")}</p>
+          <PaymentIcons className="pt-1" texto="aceptamos" />
+        </div>
       </form>
     </div>
   )

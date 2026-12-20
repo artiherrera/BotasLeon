@@ -5,6 +5,7 @@ import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { useCart } from "@/components/CartProvider"
 import { useLocale } from "@/lib/i18n/context"
 import { useMercadoPago } from "@/lib/mercadopago/contexto"
+import { LogoMercadoPago } from "@/components/LogoMercadoPago"
 
 /**
  * «Pagar con Mercado Pago».
@@ -71,8 +72,11 @@ export function BotonMercadoPago({ className = "" }: { className?: string }) {
       onClick={closeCart}
       className={`btn w-full ${className}`}
     >
+      {/* El logotipo oficial, del color del texto del boton. La `.btn` ya
+          separa sus hijos con 0.5rem, asi que no lleva margen propio. */}
+      <LogoMercadoPago className="h-[15px] w-[23px]" />
       {t("mp.boton")}
-      {enPruebas && <span className="ml-2 text-[11px] font-normal uppercase opacity-80">· prueba</span>}
+      {enPruebas && <span className="text-[11px] font-normal uppercase opacity-80">· prueba</span>}
     </Link>
   )
 }

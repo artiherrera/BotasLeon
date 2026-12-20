@@ -20,6 +20,13 @@ export const DICTIONARY: Record<string, Entry> = {
   // Mismo botón, en la barra flotante del carrito, donde compite con "Ver
   // carrito" y con el total: la frase entera no cabe en 390px.
   "mp.botonCorto": { es: "Mercado Pago", en: "Mercado Pago" },
+  "mp.pagoSeguro": { es: "Pago seguro", en: "Secure payment" },
+  "mp.pieCobro": { es: "El cobro lo hace Mercado Pago.", en: "Mercado Pago handles the charge." },
+  "mp.dudas": { es: "¿Dudas? WhatsApp", en: "Questions? WhatsApp" },
+  "mp.revisaPedido": { es: "Revisa tu pedido", en: "Review your order" },
+  "mp.protegido": { es: "Conexión cifrada. No guardamos datos de tu tarjeta en este sitio.", en: "Encrypted connection. We never store your card details on this site." },
+  "mp.yTeLlevamos": { es: "Te llevamos a Mercado Pago para cobrar.", en: "We take you to Mercado Pago to complete the charge." },
+  "mp.editarCarrito": { es: "Cambiar el pedido", en: "Edit order" },
   "mp.datosTitulo": { es: "¿A dónde te la mandamos?", en: "Where do we ship it?" },
   "mp.resumen": { es: "Tu pedido", en: "Your order" },
   "mp.tusDatos": { es: "Tus datos", en: "Your details" },

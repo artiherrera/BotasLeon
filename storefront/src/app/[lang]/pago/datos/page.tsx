@@ -1,10 +1,11 @@
-import { Header } from "@/components/Header"
-import { Footer } from "@/components/Footer"
+import { CabeceraPago, PieDePago } from "@/components/MarcoPago"
 import { T } from "@/components/T"
 import { FormularioMercadoPago } from "@/components/FormularioMercadoPago"
 import { MP_ACTIVO } from "@/lib/mercadopago/config"
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { pageMetadata } from "@/lib/seo"
+import { whatsappHref } from "@/lib/whatsapp"
+import type { Locale } from "@/lib/i18n/config"
 
 /**
  * /pago/datos — la dirección de envío, antes de ir a Mercado Pago.
@@ -41,16 +42,20 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   })
 }
 
-export default function PagoDatosPage() {
+export default async function PagoDatosPage({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params
   return (
     <>
-      <Header />
-      <main id="contenido" tabIndex={-1} className="flex-1">
-        {/* Ancho de catalogo, no de articulo: aqui caben dos columnas —el
-            formulario y el resumen del pedido— y con max-w-xl el resumen se
-            ahogaba debajo. */}
-        <div className="contenedor seccion">
-          <div className="mb-8 max-w-xl">
+      <CabeceraPago />
+      {/* LA PAGINA VA EN BEIGE Y LOS PANELES EN CREMA, al reves que el resto
+          del sitio. Es el truco mas viejo de una caja y el que mas trabaja:
+          sobre un fondo tenido, las dos tarjetas —el formulario y el resumen—
+          se leen como dos objetos puestos encima, no como texto suelto en una
+          pagina. Antes el resumen tenia tarjeta y el formulario no, y la
+          pantalla se veia partida por la mitad y sin terminar. */}
+      <main id="contenido" tabIndex={-1} className="flex-1 bg-bg-alt">
+        <div className="contenedor py-8 lg:py-12">
+          <div className="mb-6 lg:mb-8">
             {/* El paso, arriba de todo. Saber cuanto falta es la diferencia
                 entre llenar nueve campos y abandonar en el cuarto. */}
             <p className="eyebrow mb-2 text-text-muted">
@@ -63,7 +68,7 @@ export default function PagoDatosPage() {
           {MP_ACTIVO ? (
             <FormularioMercadoPago />
           ) : (
-            <div className="max-w-xl">
+            <div className="max-w-xl border border-border bg-bg p-6">
               <p className="nota mb-6">
                 <T k="mp.falloGenerico" />
               </p>
@@ -74,7 +79,7 @@ export default function PagoDatosPage() {
           )}
         </div>
       </main>
-      <Footer />
+      <PieDePago whatsapp={whatsappHref(lang as Locale)} />
     </>
   )
 }

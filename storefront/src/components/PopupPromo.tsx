@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { usePathname } from "next/navigation"
 import Image from "next/image"
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { useT } from "@/lib/i18n/context"
@@ -60,6 +61,13 @@ const CLAVE_VISTA = "botasleon:promo-seen"
 
 export function PopupPromo({ popup }: { popup: Popup | null }) {
   const t = useT()
+  /* NUNCA ENCIMA DE LA PANTALLA DE PAGO.
+   *
+   * Una ventana de promoción que tapa un formulario de compra a medio llenar
+   * no es una oferta: es un obstáculo entre el comprador y su propio dinero.
+   * Y la que ofrece un descuento es peor —quien ya decidió pagar se detiene a
+   * averiguar si debería empezar de cero con un código. */
+  const enPago = (usePathname() ?? "").replace(/^\/(es|en)(?=\/|$)/, "").startsWith("/pago")
   const [abierto, setAbierto] = useState(false)
   const cerrarRef = useRef<HTMLButtonElement>(null)
 
@@ -146,7 +154,7 @@ export function PopupPromo({ popup }: { popup: Popup | null }) {
     setAbierto(false)
   }
 
-  if (!popup || !abierto) return null
+  if (!popup || !abierto || enPago) return null
 
   const conImagen = !!popup.image
 

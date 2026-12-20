@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
 import { useCart } from "@/components/CartProvider"
 import { useMercadoPagoPublico } from "@/lib/mercadopago/contexto"
+import { LogoMercadoPago } from "@/components/LogoMercadoPago"
 import { useT } from "@/lib/i18n/context"
 import { formatMoney } from "@/lib/utils"
 import { checkoutHref } from "@/lib/checkout"
@@ -108,23 +109,45 @@ export function MiniCarrito() {
   }
 
 
-  /* DOS RENGLONES EN EL TELÉFONO, Y SOLO CUANDO HACE FALTA.
+  /* DOS RENGLONES CUANDO HAY DOS CAJAS.
    *
-   * Con el botón de Mercado Pago, los tres bloques —cuenta y total, "Ver
-   * carrito", el botón de pago— piden unos 405px y el teléfono da 390. Lo
-   * que se encogía era el único de los tres que no tiene ancho propio: el
-   * total, que salía "1 artículo · $…". O sea que la barra perdía justo el
-   * dato por el que existe.
+   * El dueño lo pidió así: «quiero que el carrito tenga dos opciones, pagar
+   * normal o con Mercado Pago». Con las dos y "Ver carrito", un renglón pide
+   * unos 500px y el teléfono da 390: lo que se encogía era el único de los
+   * tres que no tiene ancho propio, el total, que salía "1 artículo · $…".
+   * La barra perdía justo el dato por el que existe.
    *
-   * Partida en dos, el total se lee entero y los botones se reparten el
-   * renglón de abajo. En escritorio no: ahí la pastilla flota libre a la
-   * derecha y un renglón le sobra. Y donde no hay Mercado Pago (el sitio en
-   * dólares) se queda exactamente como estaba, que ahí sí cabía. */
+   * Partida: arriba qué llevas y cuánto es, con la vuelta al carrito; abajo
+   * las dos cajas, una al lado de otra. En escritorio igual —la pastilla
+   * flota y puede ser más alta—. Donde no hay Mercado Pago (el sitio en
+   * dólares) queda exactamente como estaba, en un renglón, que ahí cabía. */
   const dosRenglones = mpCobra
 
-  // En dos renglones el botón de pago se lleva el hueco que deja "Ver
-  // carrito"; en uno se queda del tamaño de su texto, como siempre.
-  const botonPagar = `btn shrink-0${dosRenglones ? " flex-1 md:flex-none" : ""}`
+  /** Las dos cajas. Mercado Pago en tinta y la de siempre en contorno: en
+   *  México es la que el dueño quiere primero, pero las dos se ven y las dos
+   *  se tocan. Ninguna se esconde. */
+  const dosCajas = (
+    <>
+      <a
+        href={pagarHref}
+        onClick={rastrearPago}
+        className="btn btn-sec h-12 flex-1 whitespace-nowrap px-3"
+      >
+        {t("cart.checkout")}
+      </a>
+      <Link
+        href="/pago/datos"
+        /* Pestaña nueva y cajón cerrado, igual que el botón del cajón y por
+           el mismo motivo (ver BotonMercadoPago). */
+        target="_blank"
+        rel="noopener"
+        className="btn h-12 flex-[1.45] whitespace-nowrap px-3"
+      >
+        <LogoMercadoPago className="h-[14px] w-[21px]" />
+        {t("mp.botonCorto")}
+      </Link>
+    </>
+  )
 
   return (
     <div
@@ -133,7 +156,7 @@ export function MiniCarrito() {
       data-minicarrito
       className={`${chocaConLaBarraDeLaFicha ? "hidden md:flex" : "flex"} ${
         dosRenglones
-          ? "flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-3"
+          ? "flex-col items-stretch gap-2.5 md:w-[23rem]"
           : "items-center gap-3"
       } fixed z-40 bg-bg/95 backdrop-blur-xl border-border shadow-[0_-8px_24px_rgba(0,0,0,0.08)]
         inset-x-0 bottom-[calc(var(--barra-inferior)+var(--kl-teaser,0px))] border-t px-4 py-3
@@ -148,7 +171,7 @@ export function MiniCarrito() {
       {/* `contents` deja el icono y el texto justo donde estaban en el
           renglón único: sin Mercado Pago, el HTML que llega al navegador es
           el mismo de antes. */}
-      <div className={dosRenglones ? "flex min-w-0 flex-1 items-center gap-3" : "contents"}>
+      <div className={dosRenglones ? "flex min-w-0 items-center gap-3" : "contents"}>
         <span className="w-5 h-5 shrink-0 text-text" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
@@ -161,46 +184,52 @@ export function MiniCarrito() {
             {cuenta} · {total}
           </p>
         </div>
+        {/* Con dos cajas abajo, "Ver carrito" sube aquí como enlace: tres
+            botones en el renglón de abajo no caben, y además no es una
+            tercera forma de pagar — es mirar lo que llevas. */}
+        {dosRenglones && (
+          <button
+            type="button"
+            onClick={openCart}
+            className="nota shrink-0 underline underline-offset-4 hover:text-text"
+          >
+            {t("minicart.view")}
+          </button>
+        )}
       </div>
-      <div className={dosRenglones ? "flex items-center gap-2 md:contents" : "contents"}>
-      <button
-        type="button"
-        onClick={openCart}
-        className="btn btn-ter min-h-11 text-sm whitespace-nowrap"
-      >
-        {t("minicart.view")}
-      </button>
-      {sinTalla ? (
-        // Sin talla no se puede surtir: el cajón es donde se elige. Vale para
-        // las dos cajas — sin talla, el taller no sabe qué par hacer.
-        <button type="button" onClick={openCart} className={botonPagar}>
-          {t("cart.checkout")}
-        </button>
-      ) : mpCobra ? (
-        /* DONDE MERCADO PAGO COBRA, ESTE BOTÓN LLEVA AHÍ.
-         *
-         * Antes mandaba al checkout de Shopify desde todas las páginas: un
-         * atajo a la otra caja, a un toque, desde cualquier parte del sitio.
-         * El checkout de Shopify NO desaparece —sigue en el cajón y en
-         * /cart, que es la red que pidió el dueño mientras se prueba—, pero
-         * deja de ser el camino corto.
-         *
-         * Pestaña nueva, igual que el botón del cajón y por el mismo motivo
-         * (ver BotonMercadoPago): la tienda se queda como estaba detrás. */
-        <Link
-          href="/pago/datos"
-          target="_blank"
-          rel="noopener"
-          className={botonPagar}
-        >
-          {t("mp.botonCorto")}
-        </Link>
+
+      {dosRenglones ? (
+        <div className="flex items-center gap-2">
+          {sinTalla ? (
+            // Sin talla no se puede surtir: el cajón es donde se elige. Vale
+            // para las dos cajas — sin talla el taller no sabe qué par hacer.
+            <button type="button" onClick={openCart} className="btn h-12 w-full">
+              {t("cart.checkout")}
+            </button>
+          ) : (
+            dosCajas
+          )}
+        </div>
       ) : (
-        <a href={pagarHref} onClick={rastrearPago} className={botonPagar}>
-          {t("cart.checkout")}
-        </a>
+        <>
+          <button
+            type="button"
+            onClick={openCart}
+            className="btn btn-ter min-h-11 text-sm whitespace-nowrap"
+          >
+            {t("minicart.view")}
+          </button>
+          {sinTalla ? (
+            <button type="button" onClick={openCart} className="btn shrink-0">
+              {t("cart.checkout")}
+            </button>
+          ) : (
+            <a href={pagarHref} onClick={rastrearPago} className="btn shrink-0">
+              {t("cart.checkout")}
+            </a>
+          )}
+        </>
       )}
-      </div>
     </div>
   )
 }
