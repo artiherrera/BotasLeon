@@ -68,7 +68,7 @@ export default async function PagoDatosPage({ params }: { params: Promise<{ lang
           {MP_ACTIVO ? (
             <FormularioMercadoPago />
           ) : (
-            <div className="max-w-xl border border-border bg-bg p-6">
+            <div className="caja-pago max-w-xl p-6">
               <p className="nota mb-6">
                 <T k="mp.falloGenerico" />
               </p>

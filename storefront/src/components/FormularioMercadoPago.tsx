@@ -155,8 +155,10 @@ export function FormularioMercadoPago() {
         onChange={poner(k)}
         aria-invalid={errores[k] ? true : undefined}
         aria-describedby={errores[k] ? `err-${k}` : undefined}
-        className="campo"
-        style={errores[k] ? { borderColor: ROJO } : undefined}
+        /* El rojo del error lo pinta el CSS con [aria-invalid], no un style
+           en linea: asi el aro de foco tambien sale rojo. Antes, al teclear
+           encima del campo malo, el aviso se perdia de vista. */
+        className="campo-pago"
         {...extra}
       />
       {errores[k] && (
@@ -193,7 +195,7 @@ export function FormularioMercadoPago() {
           teclear es lo que hace que la gente teclee. En escritorio va a la
           derecha y se queda pegado al bajar. */}
       <aside className="min-w-0 lg:order-2 lg:col-span-2">
-        <div className="border border-border bg-bg p-5 lg:sticky lg:top-8">
+        <div className="caja-pago p-5 lg:sticky lg:top-8">
           {/* "Revisa tu pedido" y no "Tu pedido": aqui el titulo tiene un
               trabajo —pedirle al comprador que confirme la TALLA antes de
               pagar, no despues—. Y al lado, la unica puerta de vuelta:
@@ -217,7 +219,7 @@ export function FormularioMercadoPago() {
               return (
                 <li key={l.id} className="flex gap-3">
                   {l.merchandise.image?.url && (
-                    <div className="plato plato-mini h-16 w-[52px] shrink-0 overflow-hidden">
+                    <div className="plato plato-mini foto-pago h-16 w-[52px] shrink-0">
                       <Image
                         src={l.merchandise.image.url}
                         alt={l.merchandise.image.altText ?? l.merchandise.product.title}
@@ -278,7 +280,7 @@ export function FormularioMercadoPago() {
       <form
         onSubmit={enviar}
         noValidate
-        className="min-w-0 border border-border bg-bg p-5 sm:p-7 lg:order-1 lg:col-span-3"
+        className="caja-pago min-w-0 p-5 sm:p-7 lg:order-1 lg:col-span-3"
       >
         <section className="mb-8">
           {bloque("1", t("mp.tusDatos"))}
@@ -311,8 +313,7 @@ export function FormularioMercadoPago() {
                 value={campos.estado}
                 onChange={poner("estado")}
                 aria-invalid={errores.estado ? true : undefined}
-                className="campo"
-                style={errores.estado ? { borderColor: ROJO } : undefined}
+                className="campo-pago"
               >
                 <option value="">{t("mp.eligeEstado")}</option>
                 {NOMBRES_ESTADOS.map((e) => (
@@ -331,8 +332,11 @@ export function FormularioMercadoPago() {
         {fallo && (
           <p
             role="alert"
-            className="mb-4 border px-4 py-3 text-sm font-semibold"
-            style={{ color: ROJO, borderColor: ROJO }}
+            /* Redondeado y con fondo, como el resto de esta pantalla: un
+               recuadro recto de borde rojo sobre tarjetas redondas se lee
+               como un error del sitio, no como un aviso. */
+            className="mb-4 rounded-[10px] border px-4 py-3 text-sm font-semibold"
+            style={{ color: ROJO, borderColor: ROJO, background: "rgba(200,16,46,0.05)" }}
           >
             {fallo}
           </p>
@@ -342,7 +346,7 @@ export function FormularioMercadoPago() {
             que solo dice "Continuar al pago" obliga a recordar en que caja
             estas; con la marca puesta, la siguiente pantalla —que es de
             Mercado Pago y no nuestra— deja de ser una sorpresa. */}
-        <button type="submit" disabled={enviando} className="btn h-14 w-full text-[1.0625rem]">
+        <button type="submit" disabled={enviando} className="btn boton-pago h-14 w-full text-[1.0625rem]">
           {enviando ? t("mp.yendo") : t("mp.irAPagar")}
           {!enviando && <LogoMercadoPago className="ml-1 h-5 w-[30px]" />}
         </button>
@@ -358,7 +362,7 @@ export function FormularioMercadoPago() {
             <span>{t("mp.protegido")}</span>
           </p>
           <p className="nota">{t("mp.yTeLlevamos")}</p>
-          <PaymentIcons className="pt-1" texto="aceptamos" />
+          <PaymentIcons className="logos-pago pt-1" texto="aceptamos" />
         </div>
       </form>
     </div>
