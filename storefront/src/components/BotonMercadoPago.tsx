@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { LocalizedLink as Link } from "@/components/LocalizedLink"
+import { LocalizedLink as Link, localizeHref } from "@/components/LocalizedLink"
 import { useCart } from "@/components/CartProvider"
 import { useLocale } from "@/lib/i18n/context"
 import { useMercadoPago } from "@/lib/mercadopago/contexto"
@@ -35,10 +35,29 @@ import { LogoMercadoPago } from "@/components/LogoMercadoPago"
  * en producción ni siquiera se ejecuta —el botón ya está decidido—, y en
  * pruebas aparecer un tic más tarde da exactamente igual.
  */
-export function BotonMercadoPago({ className = "" }: { className?: string }) {
+export function BotonMercadoPago({
+  className = "",
+  alPagar,
+  deshabilitado,
+}: {
+  className?: string
+  /**
+   * SOLO PARA LA FICHA DE PRODUCTO. Allí la bota todavía no está en el
+   * carrito, y este botón era un enlace a secas: el cliente llegaba a pagar
+   * y le salía «Tu carrito está vacío» salvo que hubiera tocado «Agregar al
+   * carrito» antes. Con esto, la ficha mete la línea y luego navega — ver
+   * `pagarConMercadoPago` en CartProvider.
+   *
+   * En el cajón, en /cart y en la barra flotante NO se pasa: allí el carrito
+   * ya existe (esos sitios ni se pintan sin él) y el enlace sigue siendo un
+   * enlace, con su pestaña nueva.
+   */
+  alPagar?: (destino: string) => void
+  deshabilitado?: boolean
+}) {
   const { activo, entorno } = useMercadoPago()
   const { closeCart } = useCart()
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const enPruebas = entorno !== "produccion"
   const [conLlave, setConLlave] = useState(false)
 
@@ -50,9 +69,34 @@ export function BotonMercadoPago({ className = "" }: { className?: string }) {
   if (!activo) return null
   if (enPruebas && !conLlave) return null
 
+  const ruta = enPruebas ? "/pago/datos?mp=prueba" : "/pago/datos"
+
+  const contenido = (
+    <>
+      {/* El logotipo oficial, del color del texto del boton. La `.btn` ya
+          separa sus hijos con 0.5rem, asi que no lleva margen propio. */}
+      <LogoMercadoPago className="h-[15px] w-[23px]" />
+      {t("mp.boton")}
+      {enPruebas && <span className="text-[11px] font-normal uppercase opacity-80">· prueba</span>}
+    </>
+  )
+
+  if (alPagar) {
+    return (
+      <button
+        type="button"
+        onClick={() => alPagar(localizeHref(ruta, locale))}
+        disabled={deshabilitado}
+        className={`btn w-full ${className}`}
+      >
+        {contenido}
+      </button>
+    )
+  }
+
   return (
     <Link
-      href={enPruebas ? "/pago/datos?mp=prueba" : "/pago/datos"}
+      href={ruta}
       /* EN PESTAÑA NUEVA Y CERRANDO EL CAJON, por encargo del dueño.
        *
        * Las dos cosas van juntas y por el mismo motivo: si el pago se abre
@@ -61,9 +105,8 @@ export function BotonMercadoPago({ className = "" }: { className?: string }) {
        * que no paso nada al volver. Se cierra para que la tienda quede limpia
        * detras.
        *
-       * `closeCart()` se llama siempre, tambien desde la ficha: si el cajon no
-       * esta abierto no hace nada, y asi el boton se comporta igual en los
-       * tres sitios donde vive.
+       * `closeCart()` se llama siempre: si el cajon no esta abierto no hace
+       * nada, y asi el boton se comporta igual en los sitios donde vive.
        *
        * `rel="noopener"` no es opcional con target _blank: sin el, la pagina
        * que se abre puede manipular la nuestra por `window.opener`. */
@@ -72,11 +115,7 @@ export function BotonMercadoPago({ className = "" }: { className?: string }) {
       onClick={closeCart}
       className={`btn w-full ${className}`}
     >
-      {/* El logotipo oficial, del color del texto del boton. La `.btn` ya
-          separa sus hijos con 0.5rem, asi que no lleva margen propio. */}
-      <LogoMercadoPago className="h-[15px] w-[23px]" />
-      {t("mp.boton")}
-      {enPruebas && <span className="text-[11px] font-normal uppercase opacity-80">· prueba</span>}
+      {contenido}
     </Link>
   )
 }

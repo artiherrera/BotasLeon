@@ -11,6 +11,7 @@ import {
 } from "react"
 import { SIZE_ATTR } from "@/lib/cart/line-size"
 import { COUNTRY } from "@/lib/market"
+import { useRouter } from "next/navigation"
 import { useLocale } from "@/lib/i18n/context"
 import {
   clientAddLines,
@@ -86,6 +87,36 @@ type CartContextValue = {
     merchandiseId: string,
     attributes?: Array<{ key: string; value: string }>
   ) => void
+  /**
+   * AGREGAR Y PASAR A PAGAR POR MERCADO PAGO, en un solo gesto.
+   *
+   * Existe porque el botón de la ficha era un enlace a secas: llevaba a
+   * /pago/datos SIN meter la bota en el carrito, y como el cobro por Mercado
+   * Pago lee el carrito de verdad —no un carrito desechable como «Comprar
+   * ahora»—, el cliente llegaba a pagar y le salía «Tu carrito está vacío».
+   * El botón de pago principal de México terminaba en un callejón sin salida
+   * salvo que se hubiera tocado «Agregar al carrito» antes. Lo cazó el dueño
+   * el 2026-12-21; reproducido en vivo antes de tocar nada.
+   *
+   * Va aquí y no en el componente porque hay que ESPERAR a que la línea esté
+   * en el carrito antes de navegar, y `addItems` no devuelve promesa: está
+   * dentro de una transición, que es justo lo que hace falta para que el
+   * botón se deshabilite mientras tanto y no haya dos clics.
+   *
+   * No abre pestaña nueva, al revés que el botón del cajón, y no es un
+   * descuido: una pestaña solo se puede abrir dentro del gesto del clic, y
+   * aquí para cuando se sabe que la línea entró el gesto ya pasó. El
+   * navegador la bloquearía. En la ficha, además, ir en la misma pestaña es
+   * lo normal; la pestaña aparte se pidió para el cajón del carrito.
+   */
+  pagarConMercadoPago: (
+    lineas: Array<{
+      merchandiseId: string
+      quantity?: number
+      attributes?: Array<{ key: string; value: string }>
+    }>,
+    destino: string
+  ) => void
   /** Comprar ahora con varias piezas (el combo bota + cinto). */
   buyNowVarios: (
     lineas: Array<{
@@ -121,6 +152,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const cartIdRef = useRef<string | null>(null)
@@ -405,6 +437,68 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   )
 
   /**
+   * Agregar al carrito y seguir a pagar. Ver el porqué en el tipo del
+   * contexto, arriba.
+   *
+   * Si no hay líneas que meter —no debería pasar desde la ficha, pero el
+   * carrito podría venir ya con todo— navega igual: lo que no puede es
+   * quedarse quieto.
+   */
+  const pagarConMercadoPago = useCallback(
+    (
+      lineas: Array<{
+        merchandiseId: string
+        quantity?: number
+        attributes?: Array<{ key: string; value: string }>
+      }>,
+      destino: string
+    ) => {
+      const limpias = lineas
+        .filter((l) => l.merchandiseId)
+        .map((l) => ({
+          merchandiseId: l.merchandiseId,
+          quantity: l.quantity ?? 1,
+          ...(l.attributes?.length ? { attributes: l.attributes } : {}),
+        }))
+      startTransition(async () => {
+        try {
+          if (limpias.length > 0) {
+            const meter = async () => {
+              const id = cartIdRef.current
+              return id
+                ? await clientAddLines(id, limpias)
+                : await clientCreateCart(limpias, countryRef.current)
+            }
+            let updated
+            try {
+              updated = await meter()
+            } catch (e) {
+              const msg = e instanceof Error ? e.message : String(e)
+              // Mismo rescate que en addItems: carrito caducado del lado de
+              // Shopify, se crea uno nuevo con las mismas líneas.
+              if (cartIdRef.current && /does not exist|not found/i.test(msg)) {
+                updated = await clientCreateCart(limpias, countryRef.current)
+              } else {
+                throw e
+              }
+            }
+            persistYSincronizar(updated)
+          }
+          // Navegación del lado del cliente: el proveedor sigue montado y el
+          // carrito viaja en memoria, así que la pantalla de pago no depende
+          // de que localStorage ya se haya escrito.
+          router.push(destino)
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e)
+          console.error("[cart] pagarConMercadoPago falló:", e)
+          showToast(`No se pudo iniciar el pago: ${msg}`, "error")
+        }
+      })
+    },
+    [persistYSincronizar, router, showToast]
+  )
+
+  /**
    * Comprar ahora — se salta el carrito.
    *
    * Crea un carrito NUEVO y desechable con solo ese par, en el mercado del
@@ -656,6 +750,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         toggleCart,
         addItem,
         addItems,
+        pagarConMercadoPago,
         buyNowVarios,
         buyNow,
         setLineSize,

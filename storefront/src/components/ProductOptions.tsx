@@ -79,7 +79,8 @@ export function ProductOptions({
   cintosPromo?: Pieza[]
 }) {
   const t = useT()
-  const { addItem, addItems, buyNow, buyNowVarios, isPending, itemCount } = useCart()
+  const { addItem, addItems, buyNow, buyNowVarios, isPending, itemCount, pagarConMercadoPago } =
+    useCart()
   const { esconderShopify: mpEsconde } = useMercadoPago()
   // Mercado Pago cobrando Y a la vista del público (ver contexto.tsx).
   const mpCobra = useMercadoPagoPublico()
@@ -280,6 +281,26 @@ export function ProductOptions({
     if (!linea) return
     if (extras.length) buyNowVarios([linea, ...extras])
     else buyNow(linea.merchandiseId, linea.attributes)
+  }
+
+  /* PAGAR POR MERCADO PAGO DESDE LA FICHA — agrega Y LUEGO va a pagar.
+   *
+   * Antes este botón era un enlace a /pago/datos y nada más. Como el cobro
+   * por Mercado Pago lee el CARRITO de verdad (no un carrito desechable como
+   * «Comprar ahora»), quien lo tocaba sin haber agregado antes llegaba a
+   * «Tu carrito está vacío»: el botón de pago principal de México terminaba
+   * en un callejón sin salida. Lo cazó el dueño el 2026-12-21.
+   *
+   * Mismos guardias que los otros dos botones —talla obligatoria, combo
+   * agotado, piezas del conjunto— porque es la misma compra; lo único
+   * distinto es a dónde va después. */
+  const irAMercadoPago = (destino: string) => {
+    if (isPending || agotado) return
+    if (needsSize) { pedirTalla(); return }
+    if (faltaTallaDeOferta) return
+    const linea = lineaPrincipal()
+    if (!linea) return
+    pagarConMercadoPago(extras.length ? [linea, ...extras] : [linea], destino)
   }
 
   // Rótulos fijos aunque falte talla: con dos botones, repetir "Selecciona tu
@@ -807,7 +828,7 @@ export function ProductOptions({
           comprador se pregunta si esta tienda cobra de verdad. */}
       {/* MERCADO PAGO. Lleva a /pago/datos, que recoge la direccion y de ahi
           al cobro. En pruebas solo aparece con ?mp=prueba. */}
-      <BotonMercadoPago className="mt-3" />
+      <BotonMercadoPago className="mt-3" alPagar={irAMercadoPago} deshabilitado={ctaDisabled} />
       <PaymentIcons className="mt-3" />
 
       {mounted && !barraCedeAlCarrito ? createPortal(stickyBar, document.body) : null}
