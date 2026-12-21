@@ -35,12 +35,15 @@ const VERSION = process.env.SHOPIFY_API_VERSION || "2025-01"
 export type CarritoVerificado = {
   lineas: LineaIntento[]
   total: number
+  /** Códigos de descuento aplicables que traía el carrito. */
+  cupones: string[]
   moneda: string
 }
 
 type RespuestaCarrito = {
   data?: {
     cart?: {
+      discountCodes: Array<{ code: string; applicable: boolean }>
       cost: { totalAmount: { amount: string; currencyCode: string } }
       lines: {
         nodes: {
@@ -83,6 +86,7 @@ export async function verificarCarrito(cartId: string): Promise<CarritoVerificad
       query: `
         query ($id: ID!) @inContext(country: MX) {
           cart(id: $id) {
+            discountCodes { code applicable }
             cost { totalAmount { amount currencyCode } }
             lines(first: 100) {
               nodes {
@@ -142,10 +146,54 @@ export async function verificarCarrito(cartId: string): Promise<CarritoVerificad
     atributos: l.attributes.map((a) => ({ clave: a.key, valor: a.value })),
   }))
 
+  const total = Number(Number(cart.cost.totalAmount.amount).toFixed(2))
+
+  /**
+   * EL DESCUENTO DE PEDIDO NO VIENE EN LAS LÍNEAS. HAY QUE REPARTIRLO.
+   *
+   * Medido contra un carrito real el 2026-12-21, con el cupón BL10 (10% de
+   * pedido) sobre dos Pantanal:
+   *
+   *   cart.cost.totalAmount      12,958.20   ← ya con el 10% quitado
+   *   línea.cost.totalAmount     14,398.00   ← SIN el 10%
+   *   línea.discountAllocations  vacío
+   *
+   * O sea: un descuento automático de producto SÍ baja el total de la línea
+   * (por eso este módulo divide `totalAmount` entre la cantidad), pero uno de
+   * PEDIDO —que es lo que es un cupón— vive solo en el total del carrito.
+   *
+   * Sin repartirlo pasaba esto: la suma de líneas daba 14,398 contra un
+   * carrito de 12,958.20, `cuentasCuadran` decía que no, y el servidor se
+   * negaba a cobrar. El guardia hacía su trabajo —mejor no cobrar que cobrar
+   * de más—, pero el resultado era que QUIEN APLICABA UN CUPÓN NO PODÍA PAGAR
+   * con Mercado Pago. El cupón no es que no se aplicara: bloqueaba la compra.
+   *
+   * Se reparte en proporción a lo que pesa cada línea, y el unitario se trunca
+   * a la baja (no se redondea) a propósito: así la suma nunca pasa del total
+   * del carrito y el cliente no puede acabar pagando un centavo de más. Lo que
+   * sobra —unos centavos en el peor caso— se queda a su favor.
+   */
+  const sumaLineas = Number(
+    cart.lines.nodes.reduce((t, l) => t + Number(l.cost.totalAmount.amount), 0).toFixed(2)
+  )
+  if (sumaLineas > total + 0.005 && sumaLineas > 0) {
+    const factor = total / sumaLineas
+    cart.lines.nodes.forEach((l, i) => {
+      const totalLinea = Number(l.cost.totalAmount.amount) * factor
+      lineas[i].precioUnitario = Math.floor((totalLinea / l.quantity) * 100) / 100
+    })
+  }
+
   return {
     lineas,
-    total: Number(Number(cart.cost.totalAmount.amount).toFixed(2)),
+    total,
     moneda: cart.cost.totalAmount.currencyCode,
+    // Los cupones que el cliente aplicó, para que el pedido de Shopify los
+    // deje por escrito. El precio ya va repartido arriba, así que NO se vuelven
+    // a aplicar: se anotan, que es distinto.
+    cupones: (cart.discountCodes ?? [])
+      .filter((d) => d.applicable)
+      .map((d) => d.code),
   }
 }
 

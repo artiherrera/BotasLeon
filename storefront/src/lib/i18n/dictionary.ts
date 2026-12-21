@@ -33,6 +33,7 @@ export const DICTIONARY: Record<string, Entry> = {
   "mp.aDonde": { es: "A dónde lo enviamos", en: "Shipping address" },
   "mp.talla": { es: "Talla", en: "Size" },
   "mp.envio": { es: "Envío", en: "Shipping" },
+  "mp.descuento": { es: "Descuento", en: "Discount" },
   "mp.gratis": { es: "Gratis", en: "Free" },
   "mp.total": { es: "Total", en: "Total" },
   "mp.ivaIncluido": { es: "IVA incluido", en: "Tax included" },

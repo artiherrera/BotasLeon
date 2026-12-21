@@ -59,6 +59,14 @@ export type Intento = {
   total: number
   moneda: string
   lineas: LineaIntento[]
+  /**
+   * Los cupones que traía el carrito. Van SOLO para dejarlos por escrito en el
+   * pedido: el descuento ya está repartido en el precio de cada línea (ver
+   * carrito.ts), así que volver a aplicarlos en Shopify lo descontaría dos
+   * veces. Opcional porque los intentos guardados antes del 2026-12-21 no lo
+   * traen y siguen siendo válidos.
+   */
+  cupones?: string[]
   comprador: {
     nombre: string
     apellido: string

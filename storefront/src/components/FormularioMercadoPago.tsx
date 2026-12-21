@@ -189,6 +189,16 @@ export function FormularioMercadoPago() {
     )
 
   const total = cart.cost?.totalAmount
+  // Lo que el cupón le quita al pedido: el subtotal es antes y el total,
+  // después. Los descuentos automáticos de producto no aparecen aquí porque
+  // esos ya vienen descontados en la línea.
+  const descuento = Number(
+    Math.max(
+      0,
+      Number(cart.cost?.subtotalAmount?.amount ?? 0) - Number(total?.amount ?? 0)
+    ).toFixed(2)
+  )
+  const cupones = (cart.discountCodes ?? []).filter((d) => d.applicable).map((d) => d.code)
 
   /** Un campo con su etiqueta, su error y su aviso a lectores de pantalla. */
   const campo = (
@@ -300,6 +310,27 @@ export function FormularioMercadoPago() {
           </ul>
 
           <div className="mt-5 space-y-1.5 border-t border-border pt-4">
+            {/* EL DESCUENTO DE PEDIDO, DICHO.
+                Sin este renglón la pantalla enseñaba la bota a $7,199 y abajo
+                un total de $6,479.10, sin una palabra que explicara la
+                diferencia. Un total más bajo de lo que suman las cosas no
+                tranquiliza: desconcierta, y justo donde hay que decidir.
+                El cupón vive en el total del carrito y no en la línea (ver
+                lib/mercadopago/carrito.ts), así que aquí se calcula igual:
+                subtotal menos total. */}
+            {descuento > 0 && (
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="cuerpo text-text-muted">
+                  <T k="mp.descuento" />
+                  {cupones.length > 0 && (
+                    <span className="nota ml-1.5">{cupones.join(", ")}</span>
+                  )}
+                </span>
+                <span className="cuerpo font-semibold text-text">
+                  −{formatMoney(String(descuento), total?.currencyCode ?? "MXN")}
+                </span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between">
               <span className="cuerpo text-text-muted">
                 <T k="mp.envio" />

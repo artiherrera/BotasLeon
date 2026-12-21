@@ -354,9 +354,26 @@ export async function clientUpdateDiscountCodes(
   cartId: string,
   discountCodes: string[]
 ): Promise<Cart> {
+  /*
+   * `[String!]!` Y NO `[String!]`.
+   *
+   * Shopify endurecio el argumento a no-nulo y esta mutacion se quedo
+   * declarando la lista como nullable: desde entonces, CUALQUIER intento de
+   * aplicar un cupon moria con «Nullability mismatch on variable
+   * $discountCodes» —y el mensaje crudo de GraphQL se le pintaba al cliente
+   * debajo del campo—. Lo cazo el dueño el 2026-12-21 pegando lo que veia en
+   * el cajon. Afectaba a TODA la tienda: el 10% de bienvenida de Klaviyo, el
+   * 15% de carrito abandonado y cualquier cupon escrito a mano. El de al lado
+   * (cinto-mitad/sincronizar.ts) ya estaba bien, y por eso el descuento del
+   * cinto si entraba.
+   *
+   * Y EL COMENTARIO VA AQUI, EN JAVASCRIPT, NO DENTRO DEL LITERAL: GraphQL no
+   * admite /* *\/ —comenta con #— y al meterlo dentro cambie un cupon roto por
+   * otro, con un error de sintaxis aun mas feo. Lo caz\u00f3 la prueba, no la vista.
+   */
   const data = await shopifyClientFetch<Mutation<"cartDiscountCodesUpdate">>(
     /* GraphQL */ `
-      mutation ($cartId: ID!, $discountCodes: [String!]) ${ctx()} {
+      mutation ($cartId: ID!, $discountCodes: [String!]!) ${ctx()} {
         cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
           cart { ...CartFields }
           userErrors { message field }

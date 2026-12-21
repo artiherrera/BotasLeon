@@ -97,6 +97,7 @@ export async function POST(req: Request) {
       total: carrito.total,
       moneda: carrito.moneda,
       lineas: carrito.lineas,
+      cupones: carrito.cupones,
       comprador: {
         nombre: comprador.nombre.trim(),
         apellido: comprador.apellido.trim(),

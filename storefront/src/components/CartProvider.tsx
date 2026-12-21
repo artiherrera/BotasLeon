@@ -10,6 +10,7 @@ import {
   useTransition,
 } from "react"
 import { SIZE_ATTR } from "@/lib/cart/line-size"
+import { esCodigoDelSitio } from "@/lib/cinto-mitad/cliente"
 import { COUNTRY } from "@/lib/market"
 import { useRouter } from "next/navigation"
 import { useLocale } from "@/lib/i18n/context"
@@ -499,6 +500,29 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   )
 
   /**
+   * EL CUPÓN QUE YA TRAE EL CARRITO, para que «Comprar ahora» no lo tire.
+   *
+   * «Comprar ahora» arma un carrito NUEVO y desechable con solo ese par, así
+   * que todo lo que el cliente había puesto en el suyo —incluido el código que
+   * acababa de escribir— se quedaba atrás. Escribía su 10%, tocaba el botón
+   * grande y pagaba el precio entero. `withDiscount` solo rescataba el código
+   * de un enlace mágico (/discount?code=), no el tecleado.
+   *
+   * Los códigos DEL SITIO se quedan fuera a propósito: el del cinto a mitad
+   * descuenta una cantidad fija y existe porque hay un cinto en el carrito. En
+   * un carrito desechable que solo lleva la bota, Shopify podría aplicarle esa
+   * cantidad a la bota — y ahí el descuento no es un detalle, son cientos de
+   * pesos regalados.
+   */
+  const cuponDelCarrito = useCallback((): string | null => {
+    const d = (cart?.discountCodes ?? []).find(
+      (x: { code: string; applicable: boolean }) =>
+        x.applicable && !esCodigoDelSitio(x.code)
+    )
+    return d?.code ?? null
+  }, [cart])
+
+  /**
    * Comprar ahora — se salta el carrito.
    *
    * Crea un carrito NUEVO y desechable con solo ese par, en el mercado del
@@ -547,7 +571,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               }],
             })
           }
-          window.location.assign(withDiscount(checkoutHref(rapido.checkoutUrl)))
+          window.location.assign(
+            withDiscount(checkoutHref(rapido.checkoutUrl), cuponDelCarrito())
+          )
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e)
           console.error("[cart] buyNow falló:", e)
@@ -555,7 +581,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       })
     },
-    [showToast]
+    [cuponDelCarrito, showToast]
   )
 
   /**
@@ -611,7 +637,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               quantity: l.quantity,
             })),
           })
-          window.location.assign(withDiscount(checkoutHref(rapido.checkoutUrl)))
+          window.location.assign(
+            withDiscount(checkoutHref(rapido.checkoutUrl), cuponDelCarrito())
+          )
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e)
           console.error("[cart] buyNowVarios falló:", e)
@@ -619,7 +647,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       })
     },
-    [showToast]
+    [cuponDelCarrito, showToast]
   )
 
   const updateLine = useCallback(

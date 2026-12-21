@@ -114,6 +114,12 @@ export async function crearPedido(opciones: {
           `Pago por Mercado Pago. payment_id ${pago.id}.`,
           `Referencia ${intento.referencia}.`,
           pago.payment_method_id ? `Medio: ${pago.payment_method_id}.` : "",
+          /* EL CUPÓN SE ANOTA, NO SE APLICA.
+             El descuento ya viene repartido en el `priceSet` de cada línea
+             (ver carrito.ts), así que pasarlo aquí como `discountCode` lo
+             descontaría DOS veces. Pero sin dejarlo escrito, el pedido llega
+             con unos precios raros y nadie sabe de dónde salieron. */
+          intento.cupones?.length ? `Cupón: ${intento.cupones.join(", ")}.` : "",
           sinExistencia ? "OJO: alguna variante estaba sin existencia al cobrar." : "",
         ]
           .filter(Boolean)
