@@ -41,6 +41,8 @@ export const DICTIONARY: Record<string, Entry> = {
   "mp.datosBajada": { es: "Te faltan unos datos y pasas a pagar. El envío es gratis a toda la República.", en: "A few details and you are off to pay. Shipping is free anywhere in Mexico." },
   "mp.cargando": { es: "Cargando tu carrito…", en: "Loading your cart…" },
   "mp.carritoVacio": { es: "Tu carrito está vacío.", en: "Your cart is empty." },
+  "mp.vacioTexto": { es: "Elige tu bota y tu talla, y vuelve aquí para pagar. Te lo guardamos.", en: "Pick your boots and your size, then come back here to pay. We will keep it for you." },
+  "mp.cargandoTexto": { es: "Un momento, estamos trayendo lo que llevas.", en: "One moment, we are fetching what you have." },
   "mp.totalAPagar": { es: "Total a pagar:", en: "Total to pay:" },
   "mp.envioGratis": { es: "Envío gratis a toda la República. El IVA ya va incluido.", en: "Free shipping anywhere in Mexico. Tax included." },
   "mp.nombre": { es: "Nombre", en: "First name" },

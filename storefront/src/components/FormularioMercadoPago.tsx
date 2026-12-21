@@ -62,6 +62,37 @@ const VACIO: Campos = {
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
+/**
+ * Las pantallas que NO son el formulario: cargando y carrito vacío.
+ *
+ * Misma tarjeta, mismo radio y misma sombra que el formulario, para que la
+ * pantalla se vea terminada también cuando no hay nada que cobrar.
+ */
+function Aviso({
+  texto,
+  detalle,
+  children,
+}: {
+  texto: string
+  detalle: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="caja-pago mx-auto max-w-md p-8 text-center sm:p-10">
+      <span className="mx-auto mb-4 block w-8 text-text-subtle" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+      </span>
+      <p className="cuerpo-l text-text">{texto}</p>
+      <p className="nota mx-auto mt-2 max-w-xs">{detalle}</p>
+      {children}
+    </div>
+  )
+}
+
 /** Candado. Dibujado y no emoji: un 🔒 cambia de cara en cada teléfono. */
 function Candado({ className = "" }: { className?: string }) {
   return (
@@ -136,8 +167,26 @@ export function FormularioMercadoPago() {
     }
   }
 
-  if (!ready) return <p className="nota">{t("mp.cargando")}</p>
-  if (!cart || cart.totalQuantity === 0) return <p className="nota">{t("mp.carritoVacio")}</p>
+  /* LOS DOS ESTADOS QUE NO SON «UN FORMULARIO».
+   *
+   * Eran una frase gris suelta sobre el fondo, sin tarjeta y —el vacío— SIN
+   * NINGUNA SALIDA. Quien entraba a esta URL con el carrito vacío (desde el
+   * historial, una pestaña guardada de ayer, o cuando el carrito caduca) veía
+   * un beige en blanco con un renglón de 12px y nada que tocar. El dueño miró
+   * justo eso y entendió que el rediseño no se habia desplegado — y tenia
+   * razon en lo que veia: esa pantalla no se habia rediseñado nunca.
+   *
+   * Ahora los dos llevan la misma tarjeta que el formulario, y el vacio lleva
+   * la puerta que le faltaba. */
+  if (!ready) return <Aviso texto={t("mp.cargando")} detalle={t("mp.cargandoTexto")} />
+  if (!cart || cart.totalQuantity === 0)
+    return (
+      <Aviso texto={t("mp.carritoVacio")} detalle={t("mp.vacioTexto")}>
+        <Link href="/products" className="btn boton-pago mt-5 h-12">
+          {t("mp.volverTienda")}
+        </Link>
+      </Aviso>
+    )
 
   const total = cart.cost?.totalAmount
 
