@@ -269,13 +269,16 @@ export default async function BuenFinPage({
 
           {antesala ? null : conOferta.length === 0 ? (
             <div className="max-w-2xl border border-border bg-bg-alt p-10">
-              {/* "PRÓXIMAS OFERTAS EL LUNES", no "sin ofertas por ahora".
-                  Lo pidió el dueño (2026-12-12) y es mejor: la frase vieja
-                  cerraba la puerta, esta dice cuándo volver. Pasa a ser la
-                  cara de esta página en botasleon.com, donde la campaña no
-                  corre, y la del resto del año entre semanas. */}
+              {/* FUERA "PRÓXIMAS OFERTAS EL LUNES" (2026-12-23, encargo del
+                  dueño). Se puso el 12 de diciembre, cuando la campaña iba de
+                  domingo a domingo y el lunes era de verdad el día siguiente.
+                  La segunda edición arranca un MARTES, así que la frase había
+                  pasado de ser útil a ser mentira — y es la cara de esta
+                  página en botasleon.com y entre campañas, o sea la que más
+                  gente ve. Vuelve "Sin ofertas por ahora": no promete un día
+                  que nadie puede garantizar. */}
               <p className="display-s text-text mb-2">
-                <T k="semana.proximas" />
+                <T k="oferta.vacia" />
               </p>
               <p className="cuerpo medida-lectura text-text-muted mb-6">
                 <T k="oferta.vaciaSub" />

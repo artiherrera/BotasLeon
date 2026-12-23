@@ -1140,12 +1140,6 @@ export const DICTIONARY: Record<string, Entry> = {
     es: "Pide hoy y llega antes de Navidad",
     en: "Order today and it arrives before Christmas",
   },
-  // El estado vacío de /ofertas durante la semana: ni una bota con descuento
-  // vivo. Dice cuándo volver, que es más de lo que decía "sin ofertas por
-  // ahora". OJO: el texto es fijo y la campaña de diciembre de 2026 arranca
-  // en DOMINGO; si la cadencia real no es semanal de lunes, hay que cambiarlo
-  // aquí.
-  "semana.proximas": { es: "Próximas ofertas el lunes", en: "Next deals on Monday" },
   // El combo destacado va a PRECIO NORMAL: el rótulo dice que es el combo de
   // la semana, no que esté rebajado. Ver COMBO_DE_LA_SEMANA en config.ts.
   "semana.combo": { es: "Combo de la semana", en: "Combo of the week" },

@@ -1,4 +1,5 @@
 import { isMX } from "@/lib/market"
+import { CAMPANA_GENERADA } from "@/lib/ofertas/campana-generada"
 
 /**
  * LAS OFERTAS, VISIBLES DESDE EL PRIMER VISTAZO — el interruptor y las fechas.
@@ -88,25 +89,31 @@ export const REBAJA_INICIO = BLACK_FRIDAY_INICIO
 export const REBAJA_FIN = CYBER_MONDAY_FIN
 
 /**
- * OFERTAS DE LA SEMANA — del domingo 13 al domingo 20 de diciembre de 2026.
+ * OFERTAS DE LA SEMANA — LAS FECHAS YA NO SE ESCRIBEN AQUÍ.
  *
- * La pidió el dueño el 2026-12-12. Es la primera campaña de este motor que NO
- * es una fecha del calendario comercial: no se llama como un evento de nadie,
- * se llama por lo que es, y la idea es que se repita. Para montar la semana
- * siguiente se cambian estas dos fechas y el handle del combo, y nada más.
+ * Hasta el 2026-12-23 cada campaña pedía editar estas dos líneas. El dueño lo
+ * cortó: «esto debe ser automático, no corregir por código cada nueva promo».
+ * Y el motivo de fondo pesa más que la comodidad: Shopify YA SABE cuándo
+ * empieza y acaba cada descuento, así que copiarlo aquí era mantener dos
+ * copias del mismo dato. El día que se separan, el sitio anuncia precios que
+ * la caja no cobra — que es exactamente lo que pasó al cerrar el Buen Fin, 19
+ * horas con quince tachados muertos.
  *
- * OJO CON EL DÍA DE LA SEMANA: el 13 de diciembre de 2026 es DOMINGO, igual
- * que el 20. La campaña va de domingo a domingo, ocho días. El cierre que se
- * anuncia ("termina el domingo 20") sale de `SEMANA_FIN` con Intl, así que no
- * puede desmentir a la fecha; lo que sí hay que revisar a mano es el "próximas
- * ofertas el lunes" del estado vacío, que es texto fijo del diccionario.
+ * Ahora salen de `scripts/generate-campana.mjs`, que en cada build le
+ * pregunta a Shopify por sus descuentos automáticos activos y toma el
+ * `startsAt` más temprano y el `endsAt` más tardío. Abrir o cerrar una
+ * campaña se hace en Shopify y nada más.
  *
- * SIN HORA INVENTADA: el cierre es 23:59:59 en hora de México, como todo lo
- * demás del sitio. Un cierre a la medianoche de cada visitante dejaría la
- * rebaja viva dos horas más en Tijuana que en León.
+ * LO QUE NO CAMBIA: sigue haciendo falta un build. Amplify no regenera las
+ * páginas solo (ver la nota larga de la ventana, más abajo). Lo que se quita
+ * no es el despliegue, es el programador.
+ *
+ * Pueden ser null: sin descuentos automáticos con fecha no hay campaña, y
+ * entonces la ventana no acota nada —no hace falta, porque sin descuentos
+ * `descuentos.json` viene vacío y no hay un solo tachado que enseñar—.
  */
-export const SEMANA_INICIO = "2026-12-13T00:00:00-06:00"
-export const SEMANA_FIN = "2026-12-20T23:59:59-06:00"
+export const SEMANA_INICIO: string | null = CAMPANA_GENERADA.inicio
+export const SEMANA_FIN: string | null = CAMPANA_GENERADA.fin
 
 /**
  * EL COMBO DE LA SEMANA: un handle, a precio normal, con su rótulo.
@@ -116,10 +123,12 @@ export const SEMANA_FIN = "2026-12-20T23:59:59-06:00"
  * descuento sería anunciar una rebaja que la caja no cobra—. En null, la
  * sección no existe.
  *
- * Un handle por semana; para la siguiente se cambia esta línea.
+ * UN HANDLE POR SEMANA, Y YA NO SE ESCRIBE AQUÍ: sale del producto que lleve
+ * la etiqueta `combo-semana` en Shopify. Se le pone a uno, se le quita al
+ * anterior, y el siguiente build lo recoge. Sin ninguno etiquetado, null y la
+ * sección no existe — que es la forma de quitarla sin tocar código.
  */
-export const COMBO_DE_LA_SEMANA: string | null =
-  "combo-cuello-de-toro-shedron-horma-dubai"
+export const COMBO_DE_LA_SEMANA: string | null = CAMPANA_GENERADA.combo
 
 /**
  * ¿LA CAMPAÑA ES SOLO DE MÉXICO?
@@ -297,8 +306,10 @@ const TEMPORADAS: { clave: Evento; inicio: number; fin: number; soloMx: boolean 
    */
   {
     clave: "semana",
-    inicio: Date.parse(SEMANA_INICIO),
-    fin: Date.parse(SEMANA_FIN),
+    // NaN cuando no hay campaña configurada: ninguna comparación con NaN es
+    // cierta, así que `eventoActual()` simplemente no devuelve "semana".
+    inicio: SEMANA_INICIO ? Date.parse(SEMANA_INICIO) : NaN,
+    fin: SEMANA_FIN ? Date.parse(SEMANA_FIN) : NaN,
     soloMx: true,
   },
 ]

@@ -64,8 +64,12 @@ const VENTANAS: Partial<Record<Evento, { inicio: number; fin: number }>> = {
    * cuenta regresiva.
    */
   semana: {
-    inicio: Date.parse(SEMANA_INICIO),
-    fin: Date.parse(SEMANA_FIN),
+    // Pueden venir en null: las fechas las pone Shopify en cada build (ver
+    // lib/ofertas/campana-generada.ts) y sin campaña viva no hay ninguna. Con
+    // NaN, `cuentaTemporada()` no encuentra fase y la barra se queda en su
+    // tinta de siempre, que es lo correcto cuando no hay nada que anunciar.
+    inicio: SEMANA_INICIO ? Date.parse(SEMANA_INICIO) : NaN,
+    fin: SEMANA_FIN ? Date.parse(SEMANA_FIN) : NaN,
   },
 }
 
