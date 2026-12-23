@@ -32,10 +32,18 @@ import { useT } from "@/lib/i18n/context"
 export function CompartirProducto({
   titulo,
   precio,
+  esBota = true,
 }: {
   titulo: string
   /** Ya formateado en la moneda del mercado, ej. "$3,499". */
   precio: string
+  /**
+   * `false` en lo que no es calzado. El rótulo decía "Compartir esta bota"
+   * en TODAS las fichas, también en la de una chamarra o un cinto. Encargo
+   * del dueño al subir las chamarras. Por omisión `true` para no cambiar las
+   * 103 fichas de bota, que son la mayoría y donde la palabra suma.
+   */
+  esBota?: boolean
 }) {
   const t = useT()
   const { showToast } = useCart()
@@ -108,7 +116,7 @@ export function CompartirProducto({
           <circle cx="18" cy="19" r="3" />
           <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
         </svg>
-        {t("compartir.boton")}
+        {t(esBota ? "compartir.boton" : "compartir.botonGenerico")}
       </button>
 
       {!nativo && abierto && (

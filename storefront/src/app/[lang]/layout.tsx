@@ -11,7 +11,7 @@ import { GoogleAnalytics } from "@/components/GoogleAnalytics"
 import { MetaPixel } from "@/components/MetaPixel"
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/StructuredData"
 import { PopupPromo } from "@/components/PopupPromo"
-import { getPopup, hayCombos } from "@/lib/shopify"
+import { getPopup, hayCombos, hayChamarras } from "@/lib/shopify"
 import { notFound } from "next/navigation"
 import { LocaleProvider } from "@/lib/i18n/context"
 import { OfertasProvider } from "@/lib/ofertas/contexto"
@@ -171,6 +171,10 @@ export default async function RootLayout({
   // mercado: hoy los quince combos solo están en el mexicano, y el día que el
   // dueño los sume al de dólares la pestaña aparece sola. Ver hayCombos().
   const conCombos = await hayCombos()
+  // Mismo criterio que los combos: lo decide el DATO, no el mercado. El día
+  // que las chamarras se publiquen en dólares, botasleon.com las enseña sin
+  // tocar código; si se despublican, el enlace y el bloque desaparecen solos.
+  const conChamarras = await hayChamarras()
 
   // El idioma sale del segmento [lang]: SSR ya en el idioma correcto. Las rutas
   // siguen siendo estáticas (generateStaticParams pre-genera es y en); Amplify
@@ -240,7 +244,7 @@ export default async function RootLayout({
             }}
           >
           <OfertasProvider maximo={descuentoMaximo()}>
-          <CatalogoProvider hayCombos={conCombos}>
+          <CatalogoProvider hayCombos={conCombos} hayChamarras={conChamarras}>
           {children}
           <CartDrawer />
           <Toast />

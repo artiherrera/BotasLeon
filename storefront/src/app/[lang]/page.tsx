@@ -12,7 +12,7 @@ import { StoreVisitSection } from "@/components/StoreVisitSection"
 import { FAQJsonLd } from "@/components/StructuredData"
 import { FAQS } from "@/lib/faqs"
 import { absoluteUrl } from "@/lib/seo"
-import { getHeroSlides, getProductsByStyle, getProductsByTaxonomy, isBoot } from "@/lib/shopify"
+import { getChamarras, getHeroSlides, getProductsByStyle, getProductsByTaxonomy, isBoot } from "@/lib/shopify"
 import { BandaCatalogo } from "@/components/BandaCatalogo"
 import { BotasExoticas } from "@/components/BotasExoticas"
 import { RecentlyViewed } from "@/components/RecentlyViewed"
@@ -91,7 +91,7 @@ export default async function HomePage() {
   // Las exóticas van COMPLETAS (23 hoy): BotasExoticas elige ocho al azar en
   // el navegador. No se barajan aquí porque Amplify no regenera esta página
   // entre deploys aunque diga revalidate 60 (medido; ver BotasExoticas).
-  const [nuevosHombre, nuevosMujer, exoticas, heroSlides] = await Promise.all([
+  const [nuevosHombre, nuevosMujer, exoticas, heroSlides, chamarras] = await Promise.all([
     getProductsByTaxonomy("gender", "masculino", 250, { sortKey: "CREATED_AT" })
       .then((ps) => ps.filter(isBoot).slice(0, 4))
       .catch(() => []),
@@ -100,6 +100,9 @@ export default async function HomePage() {
       .catch(() => []),
     getProductsByStyle("exoticas").catch(() => []),
     getHeroSlides().catch(() => []),
+    // Las cinco de un golpe: son pocas y caben en una fila de cuatro más una.
+    // Si este mercado no las vende, llega vacío y el bloque no se pinta.
+    getChamarras(5).catch(() => []),
   ])
 
   return (
@@ -138,14 +141,30 @@ export default async function HomePage() {
           titulo="latest.tabMen"
           href="/hombre"
           eyebrow="latest.eyebrow"
-          pareja={nuevosMujer.length > 0 ? "arriba" : null}
+          /* LA PAREJA SE ROMPE SI HAY CHAMARRAS EN MEDIO.
+             `pareja` pega las dos secciones de novedades para que se lean como
+             una sola (la de abajo va con pt-0). Con el bloque de chamarras
+             entre ellas —donde lo pidió el dueño: "después de Lo más nuevo
+             Hombre"— ese pegado dejaría a Mujer encajada contra las chamarras
+             y despegada de lo suyo. Sin chamarras en este mercado, la portada
+             queda exactamente como estaba. */
+          pareja={chamarras.length === 0 && nuevosMujer.length > 0 ? "arriba" : null}
+        />
+
+        {/* CHAMARRAS, entre las novedades de hombre y las de mujer. Es ropa de
+            hombre y va pegada a lo de hombre. Sin chamarras en este mercado,
+            LoMasNuevo devuelve null y aquí no queda ni un hueco. */}
+        <LoMasNuevo
+          products={chamarras}
+          titulo="home.jackets.title"
+          href="/hombre/chamarras"
         />
 
         <LoMasNuevo
           products={nuevosMujer}
           titulo="latest.tabWomen"
           href="/mujer"
-          pareja={nuevosHombre.length > 0 ? "abajo" : null}
+          pareja={chamarras.length === 0 && nuevosHombre.length > 0 ? "abajo" : null}
         />
 
         {/* LOS COMBOS, ARRIBA DE JOSEPHA. Lo pidió el dueño el 2026-12-07,

@@ -32,6 +32,12 @@ type Props = {
   // a una sub-ruta /hombre/vaqueras. ProductsListing lo usa como filtro
   // inicial server-driven, sin depender del query-string.
   initialStyle?: string
+  /**
+   * Traer también las chamarras. SOLO lo pide /hombre y su sub-ruta
+   * /hombre/chamarras: es la única rejilla de género que mezcla calzado y
+   * ropa. Sin esto, `getProductsByTaxonomy` las deja fuera por no ser botas.
+   */
+  conChamarras?: boolean
 }
 
 export async function CategoryStub({
@@ -42,12 +48,14 @@ export async function CategoryStub({
   taxonomyHandle,
   configHint,
   initialStyle,
+  conChamarras,
 }: Props) {
   // Lo más nuevo primero, igual que el catálogo: el orden por ventas de
   // Shopify no refleja nada real en esta tienda y escondía las botas recién
   // subidas. getProductsByTaxonomy invierte solo cuando el orden es por fecha.
   const products = await getProductsByTaxonomy(taxonomyKey, taxonomyHandle, undefined, {
     sortKey: "CREATED_AT",
+    conChamarras,
   })
 
   return (

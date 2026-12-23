@@ -21,7 +21,20 @@ export const revalidate = 60
  */
 export const dynamicParams = false
 
-const VALID_STYLES = ["vaqueras", "botines", "clasicas", "rancho", "exoticas"] as const
+/* "chamarras" NO es un estilo de bota y entra igual en esta lista: la
+   sub-ruta ya sabe tomar un slug, resolverlo contra las etiquetas reales del
+   catálogo y pasárselo a la rejilla como filtro inicial. Montarle una ruta
+   propia habría sido duplicar `CategoryStub`, `generateStaticParams` y los
+   metadatos para no reutilizar nada. Lo único que necesita aparte es traer
+   las chamarras en la consulta (`conChamarras`) y no llamarse "Botas". */
+const VALID_STYLES = [
+  "vaqueras",
+  "botines",
+  "clasicas",
+  "rancho",
+  "exoticas",
+  "chamarras",
+] as const
 type EstiloHombre = (typeof VALID_STYLES)[number]
 
 // `titleNoun` reemplaza al sustantivo "Botas" cuando la palabra-categoría ya
@@ -58,6 +71,13 @@ const ESTILO_META: Record<
     description:
       "Botas exóticas para hombre — avestruz, cocodrilo, pitón. Piezas de colección con CITES certificado.",
   },
+  chamarras: {
+    label: "Chamarras",
+    // Sin `titleNoun` el título saldría "Botas chamarras para hombre".
+    titleNoun: "Chamarras",
+    description:
+      "Chamarras y sobrecamisas de piel y gamuza para hombre, hechas en León. Tallas S a XXL.",
+  },
 }
 
 function buildTitle(meta: { label: string; titleNoun?: string }, genderLabel: string): string {
@@ -84,6 +104,7 @@ export default async function HombreEstiloPage({ params }: Props) {
       taxonomyHandle="masculino"
       configHint='el metacampo "Sexo objetivo" = Masculino'
       initialStyle={estilo}
+      conChamarras={estilo === "chamarras"}
     />
   )
 }

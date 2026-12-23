@@ -28,9 +28,11 @@ import {
 import {
   ACCESSORY_PRODUCT_TYPES,
   BOOT_PRODUCT_TYPES,
+  CHAMARRA_PRODUCT_TYPE,
   COMBO_PRODUCT_TYPE,
   isAccessory,
   isBoot,
+  isChamarra,
   isCombo,
 } from "./taxonomy"
 import type {
@@ -409,9 +411,13 @@ export async function getProductsByTaxonomy(
   // es el máximo por página de la Storefront API. Si el catálogo supera 250,
   // hay que paginar (como generateStaticParams).
   first = 250,
-  options?: { onlyBoots?: boolean; sortKey?: ProductSortKey }
+  options?: { onlyBoots?: boolean; sortKey?: ProductSortKey; conChamarras?: boolean }
 ): Promise<Product[]> {
   const onlyBoots = options?.onlyBoots ?? true
+  /* SOLO /hombre LAS PIDE. Es la única rejilla de género que mezcla calzado y
+     ropa, y se pide a mano para que una chamarra no se cuele en /mujer, en
+     /nino ni en "Lo más nuevo" por el camino de en medio. */
+  const conChamarras = options?.conChamarras ?? false
   // Default BEST_SELLING para mantener compatibilidad con /hombre y /mujer
   // (catálogo general — donde tiene sentido lo más vendido). Home pasa
   // CREATED_AT explícitamente para sus tabs "Lo más nuevo".
@@ -447,7 +453,7 @@ export async function getProductsByTaxonomy(
     const refs = p[key]?.references?.edges ?? []
     const matchesTaxonomy = refs.some((r) => r.node.handle === handle)
     if (!matchesTaxonomy) return false
-    if (onlyBoots && !isBoot(p)) return false
+    if (onlyBoots && !isBoot(p) && !(conChamarras && isChamarra(p))) return false
     return true
   })
 
@@ -570,6 +576,43 @@ export async function hayCombos(): Promise<boolean> {
   }
 }
 
+/**
+ * LAS CHAMARRAS DE ESTE MERCADO. Mismo patrón que `getCombos`.
+ *
+ * Son ropa, no calzado: no entran en "Lo más nuevo" ni en /mujer, y para
+ * /hombre se piden explícitamente (ver `conChamarras`). Esta función existe
+ * para las dos superficies que las enseñan solas: el bloque de la portada y
+ * la comprobación de si hay que pintar el enlace del menú.
+ */
+export async function getChamarras(first = 24): Promise<Product[]> {
+  const { products } = await getProducts({
+    first,
+    query: `product_type:${CHAMARRA_PRODUCT_TYPE}`,
+    sortKey: "CREATED_AT",
+    reverse: true,
+  })
+  // Cinturón de seguridad, igual que en combos: que un cambio del filtro del
+  // servidor no cuele una bota aquí.
+  return products.filter(isChamarra)
+}
+
+/**
+ * ¿Este mercado vende chamarras?
+ *
+ * Decide si el enlace del menú y el bloque de la portada se pintan. Se
+ * pregunta a Shopify y no se da por hecho: el dueño pidió que enlace, filtro
+ * y bloque aparezcan SOLO si hay chamarras en ese mercado, y eso cambia sin
+ * tocar código en cuanto publique o despublique las cinco.
+ */
+export async function hayChamarras(): Promise<boolean> {
+  try {
+    return (await getChamarras(1)).length > 0
+  } catch (e) {
+    console.error("[hayChamarras]", e instanceof Error ? e.message : e)
+    return false
+  }
+}
+
 // Re-export para callers que solo necesitan las constantes (ej. rutas).
 export {
   ACCESSORY_PRODUCT_TYPES,
@@ -577,6 +620,7 @@ export {
   COMBO_PRODUCT_TYPE,
   isAccessory,
   isBoot,
+  isChamarra,
   isCombo,
 }
 

@@ -64,6 +64,39 @@ export type AccessoryProductType = (typeof ACCESSORY_PRODUCT_TYPES)[number]
  */
 export const COMBO_PRODUCT_TYPE = "Combos"
 
+/**
+ * LAS CHAMARRAS: NI BOTA, NI ACCESORIO, NI COMBO.
+ *
+ * Cinco productos de hombre con `productType` "Chamarras" (biker, clásica,
+ * bomber y dos sobrecamisas). Son ropa, y eso cambia tres cosas que en este
+ * código estaban atadas a "todo lo que se vende aquí es calzado":
+ *
+ *  - SU TALLA ES S/M/L/XL/XXL Y ES UNA VARIANTE DE VERDAD, no el metacampo
+ *    que usan 101 de las 103 botas. No pasa por la escala mexicana ni se
+ *    convierte a US: `usaEscalaDeCalzado()` ya las deja fuera sola por no
+ *    estar en esta lista, y conviene que siga siendo así por omisión y no
+ *    por una excepción escrita.
+ *  - NO CUENTAN PARA EL CINTO A MITAD DE PRECIO. Sale gratis: la promoción
+ *    pregunta por `isBoot()`, y una chamarra no lo es.
+ *  - SÍ ENTRAN EN /hombre, junto a las botas y con su propio filtro. Es la
+ *    única rejilla de género que mezcla, y por eso `getProductsByTaxonomy`
+ *    lo pide explícitamente en vez de que se cuele por descuido en /mujer o
+ *    en "Lo más nuevo".
+ *
+ * El filtro de la barra lateral las etiqueta con `CHAMARRA_STYLE_LABEL`: el
+ * facete "estilo" se alimenta del metacampo `boot-style`, que una chamarra no
+ * tiene, así que sin esto no saldrían como opción Y ADEMÁS desaparecerían en
+ * cuanto alguien marcara cualquier otro estilo.
+ */
+export const CHAMARRA_PRODUCT_TYPE = "Chamarras"
+
+/** Como se llama en el filtro. Es el mismo texto que el tipo, a propósito. */
+export const CHAMARRA_STYLE_LABEL = "Chamarras"
+
+export function isChamarra(product: { productType?: string | null }): boolean {
+  return (product.productType ?? "").trim() === CHAMARRA_PRODUCT_TYPE
+}
+
 export function isCombo(product: { productType?: string | null }): boolean {
   return (product.productType ?? "").trim() === COMBO_PRODUCT_TYPE
 }

@@ -20,7 +20,7 @@ import {
 } from "@/lib/ofertas/config"
 import { fondoTemporada, cifraTemporada } from "@/lib/ofertas/temas"
 import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
-import { useHayCombos } from "@/lib/catalogo/contexto"
+import { useHayCombos, useHayChamarras } from "@/lib/catalogo/contexto"
 
 /**
  * MobileNav — hamburger + drawer lateral para navegación mobile.
@@ -58,6 +58,9 @@ type Category = {
 
 // Los `label`/`description`/`ctaLabel` son LLAVES del diccionario i18n
 // (@/lib/i18n/dictionary) — se resuelven con t() al render.
+/** Se inyecta en Hombre en tiempo de render; ver `categorias`. */
+const ENLACE_CHAMARRAS = { label: "style.jackets", href: "/hombre/chamarras", description: "style.jackets.desc" }
+
 const CATEGORIES: Category[] = [
   {
     label: "nav.men",
@@ -138,6 +141,16 @@ export function MobileNav() {
   const { t } = useLocale()
   const maximoOferta = useDescuentoMaximo()
   const conCombos = useHayCombos()
+  const conChamarras = useHayChamarras()
+  /* Mismo criterio que en escritorio: dentro de Hombre y solo si este mercado
+     las vende. Ver el comentario largo en MegaMenu. */
+  const categorias = conChamarras
+    ? CATEGORIES.map((c) =>
+        c.href === "/hombre"
+          ? { ...c, sublinks: [...c.sublinks, ENLACE_CHAMARRAS] }
+          : c
+      )
+    : CATEGORIES
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const hamburgerRef = useRef<HTMLButtonElement>(null)
@@ -373,7 +386,7 @@ export function MobileNav() {
 
           {/* Categorías — TODO desplegado */}
           <div className="px-5 pt-6 pb-2 space-y-7">
-            {CATEGORIES.map((cat) => (
+            {categorias.map((cat) => (
               <section key={cat.label}>
                 {/* Header de categoría grande. font-body NO es decorativo: la
                     regla base de globals.css pone la serif en todo h1–h4, así

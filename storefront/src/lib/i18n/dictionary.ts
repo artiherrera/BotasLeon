@@ -279,6 +279,14 @@ export const DICTIONARY: Record<string, Entry> = {
   "nav.help": { es: "Ayuda", en: "Help" },
   "nav.company": { es: "Empresa", en: "Company" },
   "help.sizeGuide": { es: "Guía de tallas", en: "Size guide" },
+  // Chamarras: ropa, no calzado. En inglés "Jackets" — el dueño lo pidió así.
+  "style.jackets": { es: "Chamarras", en: "Jackets" },
+  "style.jackets.desc": {
+    es: "Piel y gamuza, tallas S a XXL",
+    en: "Leather and suede, sizes S to XXL",
+  },
+  "home.jackets.title": { es: "Chamarras para hombre", en: "Jackets for men" },
+  "home.jackets.cta": { es: "Ver chamarras", en: "See jackets" },
   "help.shipping": { es: "Envíos", en: "Shipping" },
   "help.returns": { es: "Devoluciones", en: "Returns" },
   "help.faq": { es: "Preguntas frecuentes", en: "FAQ" },
@@ -1269,6 +1277,7 @@ export const DICTIONARY: Record<string, Entry> = {
 
   // ── Compartir la bota ─────────────────────────────────────────────────
   "compartir.boton": { es: "Compartir esta bota", en: "Share this boot" },
+  "compartir.botonGenerico": { es: "Compartir", en: "Share" },
   "compartir.whatsapp": { es: "Enviar por WhatsApp", en: "Send on WhatsApp" },
   "compartir.copiar": { es: "Copiar enlace", en: "Copy link" },
   "compartir.copiado": { es: "Enlace copiado", en: "Link copied" },

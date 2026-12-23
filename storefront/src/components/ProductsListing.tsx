@@ -11,7 +11,7 @@ import type { Product, PageInfo } from "@/lib/shopify/types"
 import { useMarcarCajonAbierto } from "@/lib/cajones"
 import { useFocusTrap } from "@/lib/useFocusTrap"
 import { lookupColor } from "@/lib/pdp/colorLut"
-import { bootStyleLabel } from "@/lib/shopify/taxonomy"
+import { bootStyleLabel, CHAMARRA_STYLE_LABEL, isChamarra } from "@/lib/shopify/taxonomy"
 import { useT, useLocale } from "@/lib/i18n/context"
 import { facetLabel } from "@/lib/facets-i18n"
 import { extractTaxonomyValues, primerHandle } from "@/lib/shopify/facets"
@@ -175,6 +175,11 @@ function paramSet(sp: URLSearchParams | ReturnType<typeof useSearchParams>, key:
 // en varios estilos a la vez (ej. ["Botines", "Exóticas"]). vaquera/vaquero se
 // unifican a "Vaqueras" vía bootStyleLabel.
 function styleLabelsOf(p: Product): string[] {
+  /* UNA CHAMARRA NO TIENE `boot-style`, Y SIN ESTO SE CAÍA DOS VECES: no
+     aparecería como opción del filtro, y al marcar cualquier otro estilo
+     desaparecería de la rejilla (la condición es «tiene alguno de los
+     marcados»). Se le da su propia etiqueta a partir del productType. */
+  if (isChamarra(p)) return [CHAMARRA_STYLE_LABEL]
   const slugs = extractTaxonomyValues(p.bootStyle).map((v) => v.handle)
   const labels = slugs
     .map(bootStyleLabel)

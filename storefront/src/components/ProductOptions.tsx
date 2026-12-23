@@ -11,7 +11,7 @@ import { usePDPVariant } from "./PDPVariantContext"
 import { ColorSwatch } from "./ColorSwatch"
 import { SizeFinder } from "./SizeFinder"
 import { NotaAjuste, NotaCinto } from "./PDPNotasTalla"
-import { formatSizeWithUs } from "@/lib/sizes"
+import { formatSizeWithUs, usaEscalaDeCalzado } from "@/lib/sizes"
 import { formatMoney } from "@/lib/utils"
 import { COLOR_OPTION_NAMES, hayVarianteDisponible } from "@/lib/pdp/variants"
 import type { Product } from "@/lib/shopify/types"
@@ -84,6 +84,16 @@ export function ProductOptions({
   const { esconderShopify: mpEsconde } = useMercadoPago()
   // Mercado Pago cobrando Y a la vista del público (ver contexto.tsx).
   const mpCobra = useMercadoPagoPublico()
+  /* ¿ESTO SE MIDE EN NÚMEROS DE CALZADO?
+   *
+   * Las chamarras son S/M/L/XL/XXL y no pasan por la escala mexicana ni se
+   * convierten a US. Tres piezas de esta ficha dan por hecho que lo que se
+   * vende es un par de botas y en una chamarra estorban o mienten: la línea
+   * "MX · US · Guía de tallas", el buscador de talla por el pie, y la nota
+   * del empeine. `usaEscalaDeCalzado` ya distingue (botas y combos sí; ropa,
+   * cintos y sombreros no), así que no hay una excepción escrita para
+   * chamarras: lo que no es calzado se comporta igual. */
+  const esCalzado = usaEscalaDeCalzado(product.productType)
   const { selection, setOption, activeVariant } = usePDPVariant()
 
   // Handle del metaobject "Sexo objetivo" — para conversión MX→US.
@@ -713,7 +723,7 @@ export function ProductOptions({
                 </div>
               </>
             )}
-          {genderHandle && (
+          {genderHandle && esCalzado && (
             <p className="nota mt-2">
               {isMX ? "MX · US" : "US"} ·{" "}
               <Link
@@ -731,10 +741,14 @@ export function ProductOptions({
 
               Con VARIAS tallas ya se pintó una por rejilla, arriba, pegada a la
               medida que explica. */}
-          {sizeOptions.length > 1 ? null : esCinturon ? <NotaCinto /> : <NotaAjuste />}
+          {sizeOptions.length > 1 ? null : esCinturon ? (
+            <NotaCinto />
+          ) : esCalzado ? (
+            <NotaAjuste />
+          ) : null}
 
           {/* Buscador de talla (marca conocida / medir el pie) */}
-          <SizeFinder genderHandle={genderHandle} />
+          {esCalzado && <SizeFinder genderHandle={genderHandle} />}
         </div>
       )}
 

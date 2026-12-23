@@ -13,7 +13,7 @@ import {
 } from "@/lib/ofertas/config"
 import { fondoTemporada, cifraTemporada } from "@/lib/ofertas/temas"
 import { useDescuentoMaximo } from "@/lib/ofertas/contexto"
-import { useHayCombos } from "@/lib/catalogo/contexto"
+import { useHayCombos, useHayChamarras } from "@/lib/catalogo/contexto"
 
 /**
  * MegaMenu — navegación principal con dropdowns full-width.
@@ -67,6 +67,9 @@ type MenuItem = {
 
 // Los `label`/`description`/`ctaLabel` son LLAVES del diccionario i18n
 // (@/lib/i18n/dictionary), no texto literal — se resuelven con t() al render.
+/** Se inyecta en Hombre en tiempo de render; ver `conMenu` más abajo. */
+const ENLACE_CHAMARRAS = { label: "style.jackets", href: "/hombre/chamarras", description: "style.jackets.desc" }
+
 const MENU: MenuItem[] = [
   {
     label: "nav.men",
@@ -212,6 +215,7 @@ export function MegaMenu() {
   const { t } = useLocale()
   const maximoOferta = useDescuentoMaximo()
   const conCombos = useHayCombos()
+  const conChamarras = useHayChamarras()
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -259,6 +263,27 @@ export function MegaMenu() {
    */
   const visibles = MENU.filter((item) => !item.combos || conCombos)
 
+  /* CHAMARRAS, DENTRO DE HOMBRE Y SOLO SI LAS HAY.
+   *
+   * No es una pestaña propia —encargo del dueño: "no van en Mujer, en
+   * Accesorios ni como sección aparte"—, así que se inyecta como un enlace
+   * más de la columna de estilos de Hombre. Se hace aquí y no en la constante
+   * MENU porque la respuesta depende del MERCADO, y MENU es una constante de
+   * módulo: en botasleon.com, si no hay chamarras publicadas, el enlace no
+   * existe. */
+  const conMenu = conChamarras
+    ? visibles.map((item) =>
+        item.href === "/hombre"
+          ? {
+              ...item,
+              sections: item.sections?.map((sec, i) =>
+                i === 0 ? { ...sec, links: [...sec.links, ENLACE_CHAMARRAS] } : sec
+              ),
+            }
+          : item
+      )
+    : visibles
+
   /**
    * EL EVENTO QUE VISTE LA PESTAÑA. Se calcula UNA vez y no tres veces dentro
    * del .map: antes el fondo lo pedía en cada vuelta, y ahora la casilla del
@@ -268,7 +293,7 @@ export function MegaMenu() {
    */
   const eventoPestana = enAntesala() ? eventoAnunciado() : eventoActual()
 
-  const activeItem = openIdx !== null ? visibles[openIdx] : null
+  const activeItem = openIdx !== null ? conMenu[openIdx] : null
   const showPanel = activeItem?.sections && activeItem.sections.length > 0
 
   return (
@@ -277,7 +302,7 @@ export function MegaMenu() {
         className="hidden min-[1150px]:flex items-center"
         onMouseLeave={scheduleClose}
       >
-        {visibles.map((item, idx) => {
+        {conMenu.map((item, idx) => {
           // El bloque rojo es de la CAMPAÑA, no de la pestaña: sin campaña
           // viva, Ofertas se pinta como cualquier otra.
           const destacada = !!item.ofertas && enTemporada
@@ -323,7 +348,7 @@ export function MegaMenu() {
             >
               {t(item.ofertas ? llaveVitrinaMenu() : item.label)}
               {/* EL PORCENTAJE, DENTRO DEL BOTÓN. Lo pidió el dueño el
-                  2026-12-13: "quiero que las ofertas sean más visibles, el
+                  2026-12-13: "quiero que las ofertas sean más conMenu, el
                   botón más vistoso".
 
                   Es una CASILLA BLANCA CON LA CIFRA EN EL ROJO DE LA CAMPAÑA,

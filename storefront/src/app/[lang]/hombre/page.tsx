@@ -12,6 +12,11 @@ export default function HombrePage() {
       taxonomyKey="gender"
       taxonomyHandle="masculino"
       configHint='el metacampo "Sexo objetivo" = Masculino'
+      /* Las chamarras van aquí junto a las botas, con su propio filtro en la
+         barra lateral. Encargo del dueño: no son una sección aparte ni van en
+         Mujer o Accesorios. Si no hay ninguna, no se nota nada: el filtro se
+         alimenta de lo que llega. */
+      conChamarras
     />
   )
 }

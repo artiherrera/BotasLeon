@@ -21,19 +21,37 @@ import { createContext, useContext } from "react"
  * pestaña en vez de enlazar a una página que puede no existir.
  */
 
-const Ctx = createContext<boolean>(false)
+type Catalogo = {
+  /** ¿Este mercado vende combos? Decide la pestaña COMBOS del menú. */
+  combos: boolean
+  /** ¿Y chamarras? Decide el enlace del menú y el bloque de la portada. */
+  chamarras: boolean
+}
+
+const Ctx = createContext<Catalogo>({ combos: false, chamarras: false })
 
 export function CatalogoProvider({
   hayCombos,
+  hayChamarras,
   children,
 }: {
   hayCombos: boolean
+  hayChamarras: boolean
   children: React.ReactNode
 }) {
-  return <Ctx.Provider value={hayCombos}>{children}</Ctx.Provider>
+  return (
+    <Ctx.Provider value={{ combos: hayCombos, chamarras: hayChamarras }}>
+      {children}
+    </Ctx.Provider>
+  )
 }
 
 /** ¿Este mercado vende combos? Decide la pestaña COMBOS del menú. */
 export function useHayCombos(): boolean {
-  return useContext(Ctx)
+  return useContext(Ctx).combos
+}
+
+/** ¿Y chamarras? Decide el enlace "Chamarras" dentro de Hombre. */
+export function useHayChamarras(): boolean {
+  return useContext(Ctx).chamarras
 }

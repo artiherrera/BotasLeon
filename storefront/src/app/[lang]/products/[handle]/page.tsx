@@ -320,6 +320,7 @@ export default async function ProductPage({ params }: Props) {
                 <CompartirProducto
                   titulo={product.title}
                   precio={formatMoney(price.amount, price.currencyCode)}
+                  esBota={isBoot(product)}
                 />
 
                 <PDPTrustBlock product={product} />
