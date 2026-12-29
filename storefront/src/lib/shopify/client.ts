@@ -18,6 +18,8 @@
  * ambas cosas.
  */
 
+import { asegurarOfertas } from "@/lib/ofertas/datos"
+
 const DOMAIN = process.env.SHOPIFY_STORE_DOMAIN
 const TOKEN = process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN
 const VERSION = process.env.SHOPIFY_API_VERSION || "2025-01"
@@ -75,6 +77,21 @@ export async function shopifyFetch<TData, TVariables extends Record<string, unkn
       0
     )
   }
+
+  /* LA FOTO DE PRECIOS SE REFRESCA AQUÍ, Y AQUÍ ES A PROPÓSITO.
+   *
+   * Este es el único embudo por el que pasan todas las consultas de producto
+   * del sitio, y ya es asíncrono. Colgando el refresco de aquí, `ofertaDe()`
+   * puede seguir siendo SÍNCRONA —la llama `applyJudgeme`, por donde pasan
+   * todos los productos— y no hubo que volver asíncrono el camino de precios
+   * entero de una tienda que está cobrando.
+   *
+   * No se recursa: la sonda usa su propio `fetch`, no esta función.
+   *
+   * Cuesta cero en la práctica. Solo trabaja una vez cada diez minutos, y
+   * cuando lo hace es dentro de una regeneración de ISR —en segundo plano,
+   * sin nadie esperando—, no en la petición de un visitante. */
+  await asegurarOfertas()
 
   const modoCache = options?.cache ?? "force-cache"
   const nextOpts: { tags?: string[]; revalidate?: number } = {}

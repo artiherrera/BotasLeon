@@ -38,6 +38,32 @@ import { CAMPANA_GENERADA } from "@/lib/ofertas/campana-generada"
  * navegador. El catálogo horneado seguirá con los tachados puestos hasta que
  * alguien despliegue — ver la nota larga de la ventana, aquí abajo.
  */
+/**
+ * ⚠️ ESTE MÓDULO YA NO TIENE CALENDARIO (2026-12-29).
+ *
+ * Las campañas se anunciaban con una ventana de fechas escrita a mano aquí, y
+ * eso falló en las dos direcciones en el mismo mes:
+ *
+ *   · el Buen Fin cerró a las 23:59 y el sitio siguió diecinueve horas
+ *     anunciando quince tachados que Shopify ya tenía apagados;
+ *   · el 29 de diciembre el dueño creó tres descuentos y el sitio siguió en
+ *     precio de lista — la ventana configurada había cerrado el 27.
+ *
+ * El dueño lo zanjó: «hay oferta si Shopify devuelve descuento; si no, no
+ * hay». Ahora el dato manda y no hay fecha que lo contradiga: lo que se
+ * enseña sale de la sonda (lib/ofertas/sonda.ts), que le pregunta a la caja
+ * cada diez minutos.
+ *
+ * `descuentoVisible()`, `enAntesala()`, `esPrimerDia()` y `esUltimoDia()` se
+ * quedan como funciones —las llaman dieciocho archivos— pero las tres últimas
+ * devuelven false siempre y la primera ya solo mira el interruptor. Neutralizar
+ * en la raíz, en vez de desmontar dieciocho sitios de un golpe, deja el
+ * comportamiento correcto hoy y el borrado del código muerto para después, sin
+ * tocar el camino de precios de una tienda que está cobrando.
+ *
+ * Lo que NO se quita es `MOSTRAR_DESCUENTO_EN_SITIO`: apagarlo devuelve el
+ * sitio a precio de lista en todas partes, y eso sigue siendo útil.
+ */
 export const MOSTRAR_DESCUENTO_EN_SITIO = true
 
 /**
@@ -256,13 +282,11 @@ export const DIA_FIN = diaDe(FIN_DESCUENTO)
  * en el build. Sin fechas configuradas no depende de la hora y da igual lo que
  * se le pase.
  */
-export function descuentoVisible(ahoraMs: number = Date.now()): boolean {
+export function descuentoVisible(_ahoraMs: number = Date.now()): boolean {
   if (!MOSTRAR_DESCUENTO_EN_SITIO) return false
-  // La campaña de esta semana es mexicana por encargo del dueño. Ver
-  // CAMPANA_SOLO_MX, que explica por qué esto no puede dejarse a los datos.
+  // La bandera por mercado se queda: no es calendario, es "esta campaña no es
+  // para la .com". Hoy en false. Ver CAMPANA_SOLO_MX.
   if (CAMPANA_SOLO_MX && !isMX) return false
-  if (INICIO_MS !== null && ahoraMs < INICIO_MS) return false
-  if (FIN_MS !== null && ahoraMs > FIN_MS) return false
   return true
 }
 
@@ -467,15 +491,12 @@ const INICIO_ULTIMO_DIA =
  * nombres de día: el inicio ya trae su desplazamiento (−06:00), así que la
  * cuenta es exacta y no pasa por la zona horaria de quien mira.
  */
-export function esPrimerDia(ahoraMs: number = Date.now()): boolean {
-  if (!descuentoVisible(ahoraMs)) return false
-  if (INICIO_MS === null) return false
-  return ahoraMs < INICIO_MS + 24 * 60 * 60 * 1000
+export function esPrimerDia(_ahoraMs: number = Date.now()): boolean {
+  return false
 }
 
-export function esUltimoDia(ahoraMs: number = Date.now()): boolean {
-  if (!descuentoVisible(ahoraMs)) return false
-  return INICIO_ULTIMO_DIA !== null && ahoraMs >= INICIO_ULTIMO_DIA
+export function esUltimoDia(_ahoraMs: number = Date.now()): boolean {
+  return false
 }
 
 /**
@@ -496,14 +517,8 @@ export function esUltimoDia(ahoraMs: number = Date.now()): boolean {
  * tiendas. Qué campaña aplica en qué mercado lo decide la bandera `soloMx` de
  * TEMPORADAS, que es el único sitio donde debe vivir esa regla.
  */
-export function enAntesala(ahoraMs: number = Date.now()): boolean {
-  // SI YA HAY DESCUENTOS A LA VISTA, NO HAY ANTESALA QUE ANUNCIAR. Anunciar
-  // "hasta un 30%" como promesa futura mientras las tarjetas ya enseñan el 30%
-  // tachado sería contarle al cliente dos historias distintas en la misma
-  // pantalla. La antesala es para cuando NO hay nada que enseñar.
-  if (descuentoVisible(ahoraMs)) return false
-  if (INICIO_MS === null) return false
-  return ahoraMs < INICIO_MS
+export function enAntesala(_ahoraMs: number = Date.now()): boolean {
+  return false
 }
 
 /**

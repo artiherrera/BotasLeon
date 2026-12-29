@@ -1,29 +1,46 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
-import { descuentoVisible } from "./config"
+import "server-only"
+import { MOSTRAR_DESCUENTO_EN_SITIO } from "./config"
+import { probarCatalogo, type Foto, type Registro } from "./sonda"
 
 /**
  * LA ÚNICA FUENTE DE PRECIOS CON DESCUENTO DEL SITIO.
  *
- * Lee /public/descuentos.json, que escribe `scripts/generate-descuentos.mjs`
- * en el prebuild metiendo cada bota a un carrito de Shopify y anotando lo que
- * la caja dice que cuesta. Aquí NO se calcula ningún descuento: si no está en
- * ese archivo, la bota sale a precio de lista.
+ * Aquí NO se calcula ningún descuento: se le pregunta a Shopify qué cobra la
+ * caja (ver sonda.ts) y se guarda la respuesta diez minutos. Si una bota no
+ * está en la foto, sale a precio de lista.
  *
- * SOLO SERVIDOR. Usa `fs`, así que no puede importarse desde un componente de
- * cliente. No hace falta: la oferta viaja pegada al producto, y la tarjeta y
- * la ficha la reciben ya resuelta en sus props. Así el HTML sale del horno con
- * el precio bueno y el cliente nunca ve el precio de lista parpadear y
- * corregirse.
+ * ── QUÉ CAMBIÓ Y POR QUÉ (2026-12-29) ────────────────────────────────────
  *
- * SE LEE UNA VEZ POR PROCESO. El archivo se escribe antes de compilar y no
- * cambia mientras el sitio está en pie; releerlo en cada página sería un
- * acceso a disco por tarjeta.
+ * Esto leía `public/descuentos.json`, escrito antes de compilar, a un `const`
+ * de módulo. La foto se tomaba en el build y no cambiaba jamás, y eso rompió
+ * el sitio dos veces en el mismo mes y en las dos direcciones:
  *
- * LÍMITE CONOCIDO, HEREDADO DEL SCRIPT: la foto se toma al compilar. Un
- * descuento nuevo en Shopify no se ve hasta el siguiente despliegue, y los
- * despliegues los disparan los cambios de PRODUCTO, no los de descuento. Si
- * cambias una promoción y quieres que se note hoy, hay que redesplegar.
+ *   · el Buen Fin cerró a las 23:59 y botasleon.mx siguió diecinueve horas
+ *     anunciando quince tachados que Shopify ya tenía apagados;
+ *   · el 29 de diciembre el dueño creó tres descuentos y el sitio siguió
+ *     enseñando precio de lista, porque el último build era del día 23.
+ *
+ * Y había UNA SEGUNDA CERRADURA en la misma puerta: una ventana de fechas
+ * escrita a mano en config.ts. El 29 estaba cerrada desde el 27, así que
+ * aunque el dato hubiera estado fresco no se habría pintado nada. Las dos se
+ * han quitado. Hoy la regla es una sola y no tiene calendario:
+ *
+ *     HAY OFERTA SI SHOPIFY DEVUELVE DESCUENTO. SI NO, NO HAY.
+ *
+ * ── SIGUE SIENDO SÍNCRONA, Y NO ES PEREZA ────────────────────────────────
+ *
+ * `ofertaDe()` la llama `applyJudgeme`, por donde pasan TODOS los productos
+ * del sitio. Volverla asíncrona habría obligado a tocar las siete funciones
+ * de lib/shopify y el camino de precios entero de una tienda que está
+ * cobrando. En vez de eso, la foto se refresca en `shopifyFetch` —el único
+ * embudo por el que pasan todas las consultas de producto, y que ya es
+ * asíncrono— y aquí solo se lee lo que ya está en memoria.
+ *
+ * ── SI LA SONDA FALLA ────────────────────────────────────────────────────
+ *
+ * Se usa la última foto buena hasta UNA HORA. Pasada esa hora, precio de
+ * lista. Nunca se inventa un descuento, y nunca se arrastra uno viejo más de
+ * una hora: enseñar un tachado que la caja no cobra es el error caro.
  */
 
 export type Oferta = {
@@ -38,41 +55,58 @@ export type Oferta = {
   moneda: string
 }
 
-type Registro = {
-  lista: number
-  paga: number
-  moneda: string
-  pct?: number
-  precios?: { lista: number; paga: number }[]
+/** Diez minutos: el encargo pide que un cambio se note en quince como mucho. */
+const VIGENCIA_MS = 10 * 60 * 1000
+/** Y una hora es lo máximo que se arrastra una foto si la sonda no responde. */
+const CADUCIDAD_MS = 60 * 60 * 1000
+
+let foto: Foto | null = null
+let tomadaMs = 0
+let enVuelo: Promise<void> | null = null
+
+/**
+ * Refresca la foto si hace más de diez minutos de la última.
+ *
+ * La llama `shopifyFetch`. Varias páginas regenerándose a la vez comparten la
+ * misma promesa: sin esto, diez regeneraciones simultáneas lanzarían diez
+ * sondas contra Shopify y se estrangularían entre ellas.
+ */
+export async function asegurarOfertas(): Promise<void> {
+  if (!MOSTRAR_DESCUENTO_EN_SITIO) return
+  if (foto && Date.now() - tomadaMs < VIGENCIA_MS) return
+  if (enVuelo) return enVuelo
+  enVuelo = (async () => {
+    try {
+      foto = await probarCatalogo()
+      tomadaMs = Date.now()
+    } catch (e) {
+      // Se conserva la última buena; `vigente()` decide si todavía sirve.
+      console.error("[ofertas] la sonda falló:", e instanceof Error ? e.message : e)
+    } finally {
+      enVuelo = null
+    }
+  })()
+  return enVuelo
 }
 
-type Archivo = {
-  generado: string | null
-  mercado?: string
-  productos: Record<string, Registro>
+/** La foto, si aún se puede usar. Pasada la hora, nada. */
+function vigente(): Foto | null {
+  if (!MOSTRAR_DESCUENTO_EN_SITIO) return null
+  if (!foto) return null
+  if (Date.now() - tomadaMs > CADUCIDAD_MS) return null
+  return foto
 }
-
-function leer(): Archivo {
-  try {
-    const ruta = join(process.cwd(), "public", "descuentos.json")
-    return JSON.parse(readFileSync(ruta, "utf8")) as Archivo
-  } catch {
-    // Sin archivo —primer arranque en local, o un prebuild que falló— el sitio
-    // entero sale a precio de lista. Es exactamente como estaba antes.
-    return { generado: null, productos: {} }
-  }
-}
-
-const ARCHIVO: Archivo = leer()
 
 /** Cuándo se tomó la foto de precios, para poder decirlo en la página. */
-export const GENERADO: string | null = ARCHIVO.generado
+export function generado(): string | null {
+  return vigente()?.generado ?? null
+}
 
 function aOferta(r: Registro | undefined): Oferta | null {
   if (!r) return null
   const ahorro = r.lista - r.paga
-  // Cinturón y tirantes: el script ya descarta lo imposible, pero este archivo
-  // es un dato de entrada y un precio en cero no puede llegar nunca a la vista.
+  // Cinturón y tirantes: la sonda ya descarta lo imposible, pero esto es un
+  // dato de entrada y un precio en cero no puede llegar nunca a la vista.
   if (!(r.paga > 0) || !(ahorro > 0.5)) return null
   return {
     lista: r.lista,
@@ -83,35 +117,32 @@ function aOferta(r: Registro | undefined): Oferta | null {
   }
 }
 
-/**
- * La oferta de una bota, o null si no tiene —o si el interruptor está
- * apagado, que es lo mismo para todo lo que haya río abajo.
- */
-export function ofertaDe(handle: string, ahoraMs: number = Date.now()): Oferta | null {
-  if (!descuentoVisible(ahoraMs)) return null
-  return aOferta(ARCHIVO.productos[handle])
+/** La oferta de una bota, o null si no tiene. */
+export function ofertaDe(handle: string): Oferta | null {
+  const f = vigente()
+  return f ? aOferta(f.productos[handle]) : null
 }
 
 /**
  * El mayor descuento vivo, para el "hasta X%" del cintillo y de la portada.
  *
  * SALE DE LOS MISMOS DATOS QUE LOS PRECIOS, y por eso no puede mentir: si el
- * 30% desaparece de Shopify, este número baja solo en el siguiente despliegue.
- * Un número escrito a mano en el cintillo es una promesa que el catálogo
- * tarde o temprano deja de cumplir.
+ * 30% desaparece de Shopify, este número baja solo en diez minutos.
  */
-export function descuentoMaximo(ahoraMs: number = Date.now()): number {
-  if (!descuentoVisible(ahoraMs)) return 0
+export function descuentoMaximo(): number {
+  const f = vigente()
+  if (!f) return 0
   let max = 0
-  for (const handle of Object.keys(ARCHIVO.productos)) {
-    const o = aOferta(ARCHIVO.productos[handle])
+  for (const h of Object.keys(f.productos)) {
+    const o = aOferta(f.productos[h])
     if (o && o.pct > max) max = o.pct
   }
   return max
 }
 
 /** Cuántas botas traen oferta hoy. Para la página de temporada. */
-export function cuantasConOferta(ahoraMs: number = Date.now()): number {
-  if (!descuentoVisible(ahoraMs)) return 0
-  return Object.keys(ARCHIVO.productos).filter((h) => aOferta(ARCHIVO.productos[h])).length
+export function cuantasConOferta(): number {
+  const f = vigente()
+  if (!f) return 0
+  return Object.keys(f.productos).filter((h) => aOferta(f.productos[h])).length
 }

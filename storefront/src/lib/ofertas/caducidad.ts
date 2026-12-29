@@ -44,18 +44,20 @@ import { FIN_DESCUENTO_MS } from "./config"
  * encima de la medianoche del cierre también se corrija sola.
  */
 export function useOfertaCaducada(): boolean {
-  const [caducada, setCaducada] = useState(false)
-
-  useEffect(() => {
-    // En una constante local: TypeScript no estrecha un import a través de
-    // una clausura, y sin esto el `null` vuelve a entrar por la ventana.
-    const fin = FIN_DESCUENTO_MS
-    if (fin === null) return
-    const mirar = () => setCaducada(Date.now() > fin)
-    mirar()
-    const id = setInterval(mirar, 60_000)
-    return () => clearInterval(id)
-  }, [])
-
-  return caducada
+  /* SIEMPRE false DESDE EL 2026-12-29, y el candado no se echa de menos.
+   *
+   * Esto existía porque el precio se horneaba en el build: si un despliegue
+   * no salía a tiempo, el sitio se quedaba anunciando tachados de descuentos
+   * ya apagados, y este reloj del NAVEGADOR era lo único que podía taparlo
+   * sin desplegar. Costó aprenderlo: diecinueve horas al cerrar el Buen Fin.
+   *
+   * Ya no hay nada que tapar. El precio lo trae la sonda, que le pregunta a
+   * la caja cada diez minutos; cuando Shopify apaga un descuento, desaparece
+   * del dato y con él el tachado. Un candado por fecha encima de eso sería
+   * peor que inútil: la campaña ya no TIENE fecha de fin en el código, así
+   * que el candado solo podría equivocarse.
+   *
+   * Se deja la función, que la llaman seis componentes, y se borra con el
+   * resto del código muerto en la limpieza. */
+  return false
 }
