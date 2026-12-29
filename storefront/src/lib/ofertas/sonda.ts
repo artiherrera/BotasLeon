@@ -129,7 +129,8 @@ async function variantes(): Promise<VarianteFicha[]> {
           pageInfo { hasNextPage endCursor }
           nodes {
             handle
-            variants(first: 20) {
+            priceRange { minVariantPrice { amount } }
+            variants(first: 50) {
               nodes { id availableForSale price { amount } }
             }
           }
@@ -140,22 +141,38 @@ async function variantes(): Promise<VarianteFicha[]> {
         pageInfo?: { hasNextPage?: boolean; endCursor?: string }
         nodes?: Array<{
           handle: string
+          priceRange?: { minVariantPrice?: { amount: string } }
           variants?: { nodes?: Array<{ id: string; availableForSale: boolean; price: { amount: string } }> }
         }>
       }
     }
     for (const p of d.products?.nodes ?? []) {
-      // UNA variante por producto y por precio distinto. Dos variantes al
-      // mismo precio darían el mismo resultado y gastarían cubo de balde.
-      const precios = new Set<string>()
-      for (const v of p.variants?.nodes ?? []) {
-        if (!v.availableForSale) continue // trampa 1
-        if (precios.has(v.price.amount)) continue
-        precios.add(v.price.amount)
-        if (vistos.has(v.id)) continue
-        vistos.add(v.id)
-        out.push({ id: v.id, handle: p.handle, lista: parseFloat(v.price.amount) })
-      }
+      /* EL "ANTES" ES EL PRECIO QUE ENSEÑA LA PÁGINA, no el de una variante
+         cualquiera. Esto costó un descuento falso EN PRODUCCIÓN el mismo día
+         que se estrenó la sonda:
+
+           Un combo tiene variantes a 4,500 y a 6,699. La ficha enseña el
+           mínimo —4,500— porque eso es lo que pinta `minVariantPrice`. La
+           sonda probó una variante de 6,699, la caja le cobró 4,500, y de ahí
+           dedujo un 33% de descuento. Resultado: cinco combos anunciando
+           "antes $6,699, ahora $4,500, ahorras $2,199" sobre un producto que
+           siempre había costado 4,500. Un descuento inventado, que es
+           exactamente lo único que esto no puede hacer jamás.
+
+         La regla honesta es la del cliente: hay oferta si la caja cobra MENOS
+         DE LO QUE LA PÁGINA DICE. Así que `lista` sale de `minVariantPrice`
+         —el número de la ficha— y se prueba la variante disponible más
+         barata, que es la que ese número representa. */
+      const lista = parseFloat(p.priceRange?.minVariantPrice?.amount ?? "")
+      if (!Number.isFinite(lista)) continue
+      const disponibles = (p.variants?.nodes ?? []).filter((v) => v.availableForSale) // trampa 1
+      if (disponibles.length === 0) continue
+      const barata = disponibles.reduce((a, b) =>
+        parseFloat(a.price.amount) <= parseFloat(b.price.amount) ? a : b
+      )
+      if (vistos.has(barata.id)) continue
+      vistos.add(barata.id)
+      out.push({ id: barata.id, handle: p.handle, lista })
     }
     if (!d.products?.pageInfo?.hasNextPage) break
     cursor = d.products.pageInfo.endCursor ?? null
