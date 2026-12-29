@@ -1,7 +1,6 @@
 "use client"
 
 import { createContext, useContext } from "react"
-import { useOfertaCaducada } from "./caducidad"
 
 /**
  * EL MAYOR DESCUENTO VIVO, LEÍDO EN EL SERVIDOR Y REPARTIDO AL CLIENTE.
@@ -53,6 +52,5 @@ export function OfertasProvider({
  */
 export function useDescuentoMaximo(): number {
   const maximo = useContext(Ctx)
-  const caducada = useOfertaCaducada()
-  return caducada ? 0 : maximo
+  return maximo
 }

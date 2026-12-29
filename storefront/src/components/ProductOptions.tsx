@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 import { BotonMercadoPago } from "@/components/BotonMercadoPago"
 import { useMercadoPago, useMercadoPagoPublico } from "@/lib/mercadopago/contexto"
 import { createPortal } from "react-dom"
@@ -337,9 +336,7 @@ export function ProductOptions({
    * que de verdad ve quien compra desde el movil. Se apaga la fuente, igual
    * que en ProductCard. Ver lib/ofertas/caducidad.ts.
    */
-  const ofertaCaducada = useOfertaCaducada()
-  const oferta =
-    product.availableForSale && !ofertaCaducada ? (product.oferta ?? null) : null
+  const oferta = product.availableForSale ? (product.oferta ?? null) : null
   const price = oferta
     ? {
         amount: String(oferta.paga),

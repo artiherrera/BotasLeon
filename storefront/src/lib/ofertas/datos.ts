@@ -140,6 +140,25 @@ export function descuentoMaximo(): number {
   return max
 }
 
+/**
+ * TODA la foto, por handle. La pide /api/descuentos, que es por donde la ven
+ * los componentes de cliente.
+ *
+ * Sale de la misma `aOferta()` que usa el servidor a propósito: con dos
+ * caminos distintos, el HTML y el navegador podrían discrepar en un precio, y
+ * ese es justo el error que no se puede cometer aquí.
+ */
+export function mapaOfertas(): Record<string, Oferta> {
+  const f = vigente()
+  if (!f) return {}
+  const out: Record<string, Oferta> = {}
+  for (const h of Object.keys(f.productos)) {
+    const o = aOferta(f.productos[h])
+    if (o) out[h] = o
+  }
+  return out
+}
+
 /** Cuántas botas traen oferta hoy. Para la página de temporada. */
 export function cuantasConOferta(): number {
   const f = vigente()

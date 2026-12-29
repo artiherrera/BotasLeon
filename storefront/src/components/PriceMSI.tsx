@@ -5,7 +5,6 @@ import { useLocale } from "@/lib/i18n/context"
 import { MESES_MSI, mensualidadMsi } from "@/lib/msi"
 import { ROJO_OFERTA } from "@/lib/ofertas/config"
 import { cierreCampana, frase } from "@/lib/ofertas/fechas"
-import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 
 /**
  * PriceMSI — precio del producto: total + tachado de oferta + badge de
@@ -69,14 +68,15 @@ export function PriceMSI({
    * ventana de config.ts solo decide como salio del build. Ver
    * lib/ofertas/caducidad.ts.
    */
-  const caducada = useOfertaCaducada()
-  const revertir = deCampana && caducada && compareAt != null
-  /** El precio que se pinta: el de lista si la oferta ya murio. */
-  const precio = revertir && compareAt ? compareAt : amount
+  /* YA NO HAY CANDADO POR FECHA. El precio sale de la sonda, que le
+     pregunta a la caja cada diez minutos: cuando Shopify apaga un descuento,
+     desaparece del dato y con el el tachado. Ver lib/ofertas/sonda.ts. */
+  const revertir = false
+  const precio = amount
   /** ¿Se pinta como oferta? Nunca despues del cierre. */
   const enOferta = sale.onSale && !revertir
   /** ¿Sigue viva la rebaja de campaña? Manda los renglones de abajo. */
-  const vigente = deCampana && !caducada
+  const vigente = deCampana
   // Sobre `precio`, no sobre `amount`: si la oferta caduco, la mensualidad
   // tiene que ser la del precio de lista o pediria menos de lo que se cobra.
   const porMes = mensualidadMsi(precio, currency)

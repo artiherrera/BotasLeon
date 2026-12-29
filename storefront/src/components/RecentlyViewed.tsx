@@ -10,7 +10,6 @@ import { loadProductsByHandles } from "@/lib/search/client"
 import { formatMoney } from "@/lib/utils"
 import type { Product } from "@/lib/shopify/types"
 import { cargarDescuentos, conDescuento, type MapaDescuentos } from "@/lib/descuentos"
-import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 
 /**
  * RecentlyViewed — "Sigue donde te quedaste".
@@ -106,8 +105,7 @@ export function RecentlyViewed({
    * esto, la tira seguiría tachando precios muertos hasta el siguiente
    * despliegue, igual que el resto del sitio. Ver lib/ofertas/caducidad.ts.
    */
-  const caducada = useOfertaCaducada()
-  const vigentes: MapaDescuentos = caducada ? {} : descuentos
+  const vigentes: MapaDescuentos = descuentos
 
   useEffect(() => {
     let stored: ViewedItem[] = []

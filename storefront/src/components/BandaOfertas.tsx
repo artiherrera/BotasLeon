@@ -1,5 +1,4 @@
 import { LocalizedLink as Link } from "@/components/LocalizedLink"
-import { SiLaOfertaVive } from "@/components/SiLaOfertaVive"
 import { T } from "@/components/T"
 import { descuentoMaximo, cuantasConOferta } from "@/lib/ofertas/datos"
 import { fondoTemporada } from "@/lib/ofertas/temas"
@@ -94,7 +93,6 @@ export function BandaOfertas() {
     /* Pasada la fecha de fin, la banda se va sola: es de servidor y el HTML
        esta horneado, asi que sin esto seguiria prometiendo un porcentaje
        muerto hasta el siguiente despliegue. */
-    <SiLaOfertaVive>
     <section style={{ backgroundColor: colorTemporada }} className="text-white">
       <Link
         href={RUTA_OFERTAS}
@@ -136,6 +134,5 @@ export function BandaOfertas() {
         </span>
       </Link>
     </section>
-    </SiLaOfertaVive>
   )
 }

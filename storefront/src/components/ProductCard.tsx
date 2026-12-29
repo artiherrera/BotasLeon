@@ -14,7 +14,6 @@ import { ColorSwatch } from "./ColorSwatch"
 import { facetLabel } from "@/lib/facets-i18n"
 import { enPromoPar } from "@/lib/promocion"
 import { saleInfo } from "@/lib/utils"
-import { useOfertaCaducada } from "@/lib/ofertas/caducidad"
 import { InsigniaDescuento } from "./InsigniaDescuento"
 import { clasePlato } from "@/lib/fotos"
 
@@ -131,9 +130,7 @@ export function ProductCard({
    * El reloj es el del navegador porque el HTML está horneado y no se
    * regenera solo. Ver lib/ofertas/caducidad.ts, que lleva la medición.
    */
-  const caducada = useOfertaCaducada()
-  const oferta =
-    product.availableForSale && !caducada ? (product.oferta ?? null) : null
+  const oferta = product.availableForSale ? (product.oferta ?? null) : null
   const precioMostrado = oferta ? String(oferta.paga) : minPrice.amount
   const tachado = oferta ? String(oferta.lista) : (compareAt?.amount ?? null)
 

@@ -613,6 +613,30 @@ export async function hayChamarras(): Promise<boolean> {
   }
 }
 
+/**
+ * EL COMBO DE LA SEMANA, elegido desde Shopify y no desde el código.
+ *
+ * Sale del producto que lleve la etiqueta `combo-semana`. Se le pone a uno,
+ * se le quita al anterior, y el sitio lo recoge en el siguiente refresco: es
+ * la misma regla que los descuentos —manda Shopify, no un `const`—, y por
+ * eso el dueño ya no tiene que pedir un despliegue para cambiarlo.
+ *
+ * Sin ninguno etiquetado devuelve null y el bloque no se pinta. Esa es la
+ * forma de quitarlo: quitar la etiqueta.
+ *
+ * Si hay varios etiquetados se toma el primero; es un descuido del admin, no
+ * un caso que valga la pena modelar.
+ */
+export async function getComboDeLaSemana(): Promise<Product | null> {
+  try {
+    const { products } = await getProducts({ first: 1, query: "tag:combo-semana" })
+    return products[0] ?? null
+  } catch (e) {
+    console.error("[comboSemana]", e instanceof Error ? e.message : e)
+    return null
+  }
+}
+
 // Re-export para callers que solo necesitan las constantes (ej. rutas).
 export {
   ACCESSORY_PRODUCT_TYPES,

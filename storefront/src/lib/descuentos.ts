@@ -36,7 +36,11 @@ let enVuelo: Promise<MapaDescuentos> | null = null
  */
 export function cargarDescuentos(): Promise<MapaDescuentos> {
   if (!enVuelo) {
-    enVuelo = fetch("/descuentos.json")
+    /* DE /api/descuentos, NO DE UN ARCHIVO DEL BUILD.
+       Antes esto bajaba `/descuentos.json`, que se escribía al compilar y no
+       cambiaba nunca: el día que Shopify encendía un descuento, estas
+       tarjetas seguían a precio de lista hasta el siguiente despliegue. */
+    enVuelo = fetch("/api/descuentos")
       .then((r) => (r.ok ? (r.json() as Promise<Archivo>) : null))
       .then((j) => j?.productos ?? {})
       .catch(() => ({}))

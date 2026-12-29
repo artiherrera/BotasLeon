@@ -5,12 +5,11 @@ import { Footer } from "@/components/Footer"
 import { ProductsListing } from "@/components/ProductsListing"
 import { CategoryHeader } from "@/components/CategoryHeader"
 import { T } from "@/components/T"
-import { getProducts, getProductByHandle } from "@/lib/shopify"
+import { getProducts, getComboDeLaSemana } from "@/lib/shopify"
 import { ProductCard } from "@/components/ProductCard"
 import { pageMetadata } from "@/lib/seo"
 import { isLocale } from "@/lib/i18n/config"
 import { isMX } from "@/lib/market"
-import { SiLaOfertaVive } from "@/components/SiLaOfertaVive"
 import { DICTIONARY } from "@/lib/i18n/dictionary"
 import { descuentoMaximo } from "@/lib/ofertas/datos"
 import {
@@ -21,11 +20,9 @@ import {
   DIA_INICIO,
   DIA_FIN,
   RUTA_OFERTAS,
-  COMBO_DE_LA_SEMANA,
   descuentoVisible,
   ROJO_OFERTA,
 } from "@/lib/ofertas/config"
-import { cierreCampana } from "@/lib/ofertas/fechas"
 import { whatsappHref, genericWhatsappMessage } from "@/lib/whatsapp"
 
 /**
@@ -120,9 +117,12 @@ export default async function BuenFinPage({
    * rebaja que no tenía ni un producto. `hayRebaja` exige las dos cosas:
    * campaña viva (ventana + mercado) y al menos una bota rebajada.
    */
+  /* QUIÉN ES EL COMBO LO DICE SHOPIFY, no una constante del código: el
+     producto que lleve la etiqueta `combo-semana`. Ponérsela a otro cambia el
+     bloque sin desplegar; quitársela a todos lo esconde. */
   const combo =
-    COMBO_DE_LA_SEMANA && hayRebaja && isMX
-      ? await getProductByHandle(COMBO_DE_LA_SEMANA)
+    hayRebaja && isMX
+      ? await getComboDeLaSemana()
           .then((pr) => (pr ? { ...pr, oferta: null } : null))
           .catch(() => null)
       : null
@@ -135,7 +135,6 @@ export default async function BuenFinPage({
    * anterior. Sin rebaja no se pinta, por lo mismo que el combo: una fecha de
    * caducidad sobre una página vacía le dice al cliente que llegó tarde.
    */
-  const cierre = hayRebaja ? cierreCampana(locale) : null
 
   return (
     <>
@@ -148,15 +147,6 @@ export default async function BuenFinPage({
               Shopify ya hubiera apagado el descuento. Pasada la fecha de fin,
               el cliente cambia al titular de siempre. Las tarjetas de abajo
               vuelven solas a precio de lista por su propio candado. */}
-          <SiLaOfertaVive
-            enCambio={
-              <CategoryHeader
-                eyebrow=""
-                title={locale === "en" ? "Deals" : "Ofertas"}
-                description=""
-              />
-            }
-          >
           <CategoryHeader
             /* FUERA DE CAMPAÑA, SIN EYEBROW. Con una campaña viva el rótulo
                dice "Black Friday" y el título "Hasta 30% menos": dos cosas
@@ -179,38 +169,12 @@ export default async function BuenFinPage({
             }
             description=""
           />
-          </SiLaOfertaVive>
 
-          {/* ── CUÁNDO SE ACABA ──────────────────────────────────────────
-              Lo pidió el dueño arriba de la página (2026-12-12). Es el dato
-              que el cliente no puede deducir de lo que ve: las tarjetas dicen
-              cuánto baja cada bota, esto dice hasta cuándo.
-
-              EN EL ROJO DE LA CAMPAÑA Y EN NEGRITA. Como descripción gris del
-              encabezado se leía como una aclaración; es una fecha de
-              caducidad, y es la razón para comprar esta semana y no la que
-              viene.
-
-              El margen negativo lo pega al título: `CategoryHeader` cierra con
-              mb-10 y sin esto la fecha quedaba flotando a 40px, más cerca de
-              la rejilla que del encabezado al que pertenece. */}
-          {cierre && (
-            <SiLaOfertaVive>
-            <p
-              className="-mt-7 mb-10 text-[15px] font-bold uppercase leading-tight tracking-[0.04em]"
-              style={{ color: ROJO_OFERTA }}
-            >
-              <T
-                k="semana.termina"
-                vars={{
-                  dia: cierre.diaSemana,
-                  d: String(cierre.dia),
-                  mes: cierre.mes,
-                }}
-              />
-            </p>
-            </SiLaOfertaVive>
-          )}
+          {/* AQUÍ IBA LA FECHA DE CIERRE, y se fue el 2026-12-29.
+              La campaña ya no tiene fechas en el código: manda Shopify y su
+              `endsAt` no se lee. Anunciar un cierre sería inventarlo, y el
+              encargo lo dice con todas las letras — "la fecha de fin se
+              muestra solo si viene de Shopify". */}
 
           {/* ── EL COMBO DE LA SEMANA ────────────────────────────────────
               Va ARRIBA de la rejilla, no al final: en un teléfono, debajo de
